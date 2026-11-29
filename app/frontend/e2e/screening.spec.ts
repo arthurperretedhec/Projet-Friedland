@@ -155,7 +155,7 @@ test("screening preserves decimal ticket bounds across display and CSV", async (
   await expect(drawer).toBeHidden();
 
   const pendingDownload = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export selection (CSV)" }).click();
+  await page.getByRole("button", { name: "Export CSV" }).click();
   const download = await pendingDownload;
   const csv = await readFile(await download.path(), "utf8");
   expect(csv).toContain("Screening ticket;Ticket source");

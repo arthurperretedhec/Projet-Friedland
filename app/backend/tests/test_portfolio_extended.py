@@ -142,7 +142,8 @@ def test_loader_refuses_a_file_without_a_required_column(tmp_path):
 def test_shipped_file_loads_and_every_ai_summary_is_flagged():
     data = load_portfolio_extended()
     collected = (
-        "001 003 004 007 008 009 010 011 012 014 015 016 018 020 021 022 025 027 034 038 044 099"
+        "001 003 004 007 008 009 010 011 012 014 015 016 018 020 021 022 025 027 034 038 044 048 "
+        "056 066 067 076 077 092 099 101 104 110"
     )
     assert set(data) == {f"fund-{n}" for n in collected.split()}
     summaries = [h for rows in data.values() for h in rows if h.description_short]

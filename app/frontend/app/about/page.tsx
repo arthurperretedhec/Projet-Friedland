@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "About us | Friedland",
-  description: "Founded in 2026: meet the six founders of Friedland Buyer Screening.",
+  description: "Friedland Buyer Screening: who we are, what the base covers and the team behind it.",
 };
 
 // Local portraits supplied by the six founders; no remote image dependencies.
@@ -30,7 +30,7 @@ const team = [
   },
   {
     name: "Antoine Rossignol",
-    focus: "Project team",
+    focus: "Product design & data quality",
     portrait: "/founders/antoine.jpg",
     github: "https://github.com/AntoineRossignol17",
   },
@@ -72,28 +72,34 @@ export default function AboutPage() {
       <main>
         <section className="bg-[var(--navy)] text-white">
           <div className="mx-auto max-w-[1440px] px-6 py-16 sm:px-10 sm:py-24">
-            <p className="label-caps !text-white/70">Founded in 2026 · EDHEC Business School</p>
+            <p className="label-caps flex items-center gap-3 !text-white/70">
+              <span aria-hidden="true" className="h-px w-8 bg-white/40" />
+              Sell-side buyer intelligence
+              <span aria-hidden="true" className="h-px w-8 bg-white/40" />
+            </p>
             <h1 className="mt-5 max-w-4xl text-[clamp(2.5rem,5vw,5.25rem)] font-light leading-[1.08] tracking-[0.015em] !text-white">
-              Making financial buyer screening <span className="italic">more intelligent.</span>
+              Every credible financial buyer. <span className="italic">In minutes, not weeks.</span>
             </h1>
-            <div className="mt-10 grid gap-8 border-t border-white/25 pt-8 md:grid-cols-[1.2fr_0.8fr]">
-              <p className="max-w-3xl text-lg leading-relaxed text-white/85">
-                Founded in 2026, Friedland is a buyer screening platform created to help M&amp;A teams identify,
-                evaluate and prioritise the most relevant financial investors for each transaction.
-                By combining investment criteria, sector expertise and transparent scoring, we turn
-                fragmented market research into actionable, presentation-ready buyer shortlists.
-              </p>
-              <div className="flex items-start gap-8 md:justify-end">
-                <div>
-                  <p className="text-4xl font-light text-white">06</p>
-                  <p className="mt-1 text-xs uppercase tracking-[0.14em] text-white/65">Team members</p>
+            <p className="mt-8 max-w-3xl text-lg leading-relaxed text-white/85">
+              Friedland helps M&amp;A teams identify, evaluate and prioritise the financial investors most likely
+              to bid for a French company. Published investment criteria, current portfolios and a transparent
+              score are turned into presentation-ready buyer shortlists.
+            </p>
+            {/* Chiffres de la base au 2026-11-29 : data/funds.csv, data/strategies.csv,
+                data/portfolio_extended.csv ; 9 critères = criteria_total du moteur (test_api_score.py). */}
+            <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-8 border-t border-white/25 pt-8 lg:grid-cols-4">
+              {[
+                ["112", "Management companies"],
+                ["153", "Strategies screened"],
+                ["1,000", "Portfolio companies mapped"],
+                ["9", "Criteria explained in every score"],
+              ].map(([value, label]) => (
+                <div key={label} className="flex flex-col-reverse">
+                  <dt className="mt-2 text-xs uppercase tracking-[0.14em] text-white/65">{label}</dt>
+                  <dd className="text-[clamp(2.25rem,3.5vw,3.25rem)] font-light leading-none tabular-nums text-white">{value}</dd>
                 </div>
-                <div>
-                  <p className="text-4xl font-light text-white">2026</p>
-                  <p className="mt-1 text-xs uppercase tracking-[0.14em] text-white/65">Year founded</p>
-                </div>
-              </div>
-            </div>
+              ))}
+            </dl>
           </div>
         </section>
 
@@ -101,14 +107,14 @@ export default function AboutPage() {
           <p className="label-caps">Our team</p>
           <h2 id="team-heading" className="display-light rule-blue mt-3 text-4xl sm:text-5xl">Meet the founders</h2>
           <p className="mt-6 max-w-3xl leading-relaxed text-[var(--muted)]">
-            Built by six EDHEC students with a shared ambition: bring greater clarity, efficiency and
-            analytical rigour to the way M&amp;A teams identify potential financial buyers.
-            Together, we combine financial research, data engineering, scoring methodology and product design.
+            A team of six combining financial research, data engineering, scoring methodology and product
+            design, with one ambition: bring clarity and analytical rigour to the way M&amp;A teams identify
+            financial buyers.
           </p>
 
           <div className="mt-12 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-            {team.map((member, index) => (
-              <article key={member.github} className="group border-t border-[var(--border-strong)] pt-5">
+            {team.map((member) => (
+              <article key={member.name} className="group border-t border-[var(--border-strong)] pt-5">
                 <div className="relative aspect-[4/3] overflow-hidden bg-[var(--surface-2)]">
                   <Image
                     src={member.portrait}
@@ -117,20 +123,10 @@ export default function AboutPage() {
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     className="object-cover object-center transition duration-300 group-hover:scale-[1.035]"
                   />
-                  <span className="absolute bottom-3 left-4 bg-white/90 px-2 py-1 text-xs font-medium tracking-[0.18em] text-[var(--heading)]">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
                 </div>
-                <div className="flex flex-wrap items-start justify-between gap-2 pt-5">
-                  <div>
-                    <h3 className="text-xl font-medium tracking-wide text-[var(--heading)]">{member.name}</h3>
-                    <p className="mt-1 text-xs font-semibold uppercase tracking-[0.10em] text-[var(--accent)]">Co-founder</p>
-                    <p className="mt-2 text-sm text-[var(--muted)]">{member.focus}</p>
-                  </div>
-                  <a href={member.github} target="_blank" rel="noopener noreferrer" className="link-cta mt-1 shrink-0">
-                    GitHub ↗
-                    <span className="sr-only"> profile of {member.name}</span>
-                  </a>
+                <div className="pt-5">
+                  <h3 className="text-xl font-medium tracking-wide text-[var(--heading)]">{member.name}</h3>
+                  <p className="mt-1.5 text-sm text-[var(--muted)]">{member.focus}</p>
                 </div>
               </article>
             ))}

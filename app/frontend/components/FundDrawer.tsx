@@ -131,10 +131,10 @@ export function FundDrawer({ row, sector, company, excluded, choice, onToggle, o
           <div className="grid gap-5 sm:grid-cols-2">
             <section aria-labelledby="profile-heading">
               <h3 id="profile-heading" className="label-caps mb-2">
-                Published criteria
+                Financial criteria
               </h3>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-                <dt className="text-[var(--muted)]">Ticket</dt>
+                <dt className="text-[var(--muted)]">Screening ticket</dt>
                 <dd data-testid="drawer-ticket">
                   <span className="tabular-nums">{fundTicket(p) ?? "unknown"}</span>
                   {p.ticket && (
@@ -151,13 +151,17 @@ export function FundDrawer({ row, sector, company, excluded, choice, onToggle, o
                     </span>
                   )}
                 </dd>
-                <dt className="text-[var(--muted)]">Strategy ticket</dt>
-                <dd className="tabular-nums">{formatRange(p.equity_ticket_min_eur_m, p.equity_ticket_max_eur_m)}</dd>
                 <dt className="text-[var(--muted)]">Target EV</dt>
                 <dd className="tabular-nums">{formatRange(p.target_ev_min_eur_m, p.target_ev_max_eur_m)}</dd>
                 <dt className="text-[var(--muted)]">Last fund</dt>
                 <dd>{p.last_fund_name ?? "not published"}</dd>
               </dl>
+              {p.ticket && (
+                <p className="mt-2 text-xs text-[var(--muted)]">
+                  Screening uses 75% of the selected minimum and 125% of the selected maximum
+                  when available.
+                </p>
+              )}
               <div className="mt-2 flex flex-wrap gap-3 text-sm">
                 {p.website && (
                   <a href={externalUrl(p.website)} target="_blank" rel="noreferrer noopener" className="link-cta">

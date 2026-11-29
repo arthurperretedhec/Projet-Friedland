@@ -19,7 +19,7 @@ from types import MappingProxyType
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.data.fund_tickets import FundTicket, choose_ticket, load_fund_tickets
+from app.data.fund_tickets import FundTicket, load_fund_tickets
 from app.data.investors import DATA_DIR, InvestorData
 from app.data.portfolio_extended import (
     Holding,
@@ -35,6 +35,7 @@ from app.logic.scoring.real_data import (
     annotate_ticket_sources,
     funds_from_base,
     rank_management_companies,
+    ticket_for_strategy,
 )
 
 router = APIRouter(prefix="/api")
@@ -56,7 +57,7 @@ class ScoringBase:
     )
     # Logos par fund_id (data/fund_logos.csv) : (url, logo blanc ?, source).
     logos: Mapping[str, tuple[str, bool, str]] = field(default_factory=lambda: MappingProxyType({}))
-    # Tickets par fund_id (data/fund_tickets.csv) ; affichage seul, le moteur garde strategies.csv.
+    # Classeur partagé entre le filtre et les profils affichés.
     tickets: Mapping[str, tuple[FundTicket, ...]] = field(
         default_factory=lambda: MappingProxyType({})
     )
@@ -66,9 +67,10 @@ def build_scoring_base(
     data: InvestorData, holdings: Mapping[str, tuple[Holding, ...]] | None = None
 ) -> ScoringBase:
     excluded_fund_ids = load_screening_exclusions()
+    tickets = load_fund_tickets()
     active_funds = [
         fund
-        for fund in funds_from_base(data, load_fund_tickets())
+        for fund in funds_from_base(data, tickets)
         if data.strategies[fund.strategy_id]["fund_id"] not in excluded_fund_ids
     ]
     return ScoringBase(
@@ -76,7 +78,7 @@ def build_scoring_base(
         funds=active_funds,
         holdings=load_portfolio_extended() if holdings is None else holdings,
         logos=load_logos(),
-        tickets=load_fund_tickets(),
+        tickets=tickets,
     )
 
 
@@ -159,7 +161,7 @@ class Investment(BaseModel):
 
 
 class TicketInfo(BaseModel):
-    """Ticket affiché pour la société (fund_tickets.csv) : la stratégie affichée si nommée."""
+    """Bornes publiées du ticket retenu par le filtre, avant tolérance."""
 
     label: str | None
     min_eur_m: float | None
@@ -191,7 +193,7 @@ class FundProfile(BaseModel):
     logo_url: str | None = None
     logo_white: bool = False  # logo blanc : à afficher en noir sur fond blanc
     logo_verified: bool = False  # True = annuaire France Invest ; False = site, non vérifié
-    ticket: TicketInfo | None = None  # fund_tickets.csv ; None = ticket inconnu
+    ticket: TicketInfo | None = None  # None = ticket inconnu
 
 
 class RankedCompany(CompanyResult):
@@ -241,9 +243,7 @@ def fund_profile(
     tickets: Mapping[str, tuple[FundTicket, ...]] | None = None,
 ) -> FundProfile:
     row = data.strategies[strategy_id]
-    ticket = choose_ticket(
-        (tickets or {}).get(str(row["fund_id"]), ()), _text(row.get("strategy_name"))
-    )
+    ticket = ticket_for_strategy(data, strategy_id, tickets or {})
     logo = (logos or {}).get(str(row["fund_id"]))
     held = (holdings or {}).get(str(row["fund_id"]), ())
     in_sector = latest_in_sector(held, data_sector_codes(operation_sector))
@@ -259,11 +259,11 @@ def fund_profile(
         ticket=None
         if ticket is None
         else TicketInfo(
-            label=ticket.label or None,
+            label=ticket.label,
             min_eur_m=ticket.min_eur_m,
             max_eur_m=ticket.max_eur_m,
             source_type=ticket.source_type,
-            source_url=ticket.source_url or None,
+            source_url=ticket.source_url,
             to_confirm=ticket.to_confirm,
         ),
         website=_text(row.get("website")),

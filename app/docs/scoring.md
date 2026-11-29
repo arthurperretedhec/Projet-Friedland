@@ -38,8 +38,8 @@ Source du ticket d'une stratégie, dans cet ordre :
    jamais appliqué (par exemple « Sodero - Capital Développement » 0,5–10 n'est pas appliqué à
    « Sodero - Capital Transmission »).
 
-**Tolérance** : les tickets publiés sont indicatifs ; le fonds passe si
-**0,75 × minimum publié ≤ ticket ≤ 1,25 × maximum publié** (toutes sources, base comprise). Les
+**Tolérance** : les tickets retenus sont indicatifs ; le fonds passe si
+**0,75 × minimum retenu ≤ ticket ≤ 1,25 × maximum retenu** (toutes sources, base comprise). Les
 bornes élargies sont données au moteur ; `annotate_ticket_sources` réécrit ensuite les
 explications E2 / E3 et les raisons d'exclusion avec la **borne publiée**, la tolérance et la
 **source**, par exemple :
@@ -57,10 +57,9 @@ stratégies) ; celui d'EPF Partners (`fund-045`) n'est rattaché à aucune strat
 
 **Une seule borne dans la base** : la règle 1 garde `strategies.csv` dès qu'une borne y est
 remplie ; l'autre borne reste une donnée manquante et n'est **pas** complétée par le classeur.
-Exemple : Amethis Africa, base 25–40, classeur 25–(vide) : la base est utilisée (25–40), alors
-que la colonne ticket de l'écran affiche 25–(vide). Les deux fichiers sont à aligner par leur
-responsable. Les bornes élargies sont calculées en décimal (0,75 × 0,15 = 0,1125 exactement), et
-les montants inférieurs à 1 M€ sont affichés avec 3 décimales (0,225 et non 0,22).
+Exemple : Amethis Africa, base 25–40, classeur 25–(vide) : la base est utilisée et affichée (25–40). Les bornes élargies sont calculées en décimal (0,75 × 0,15 = 0,1125 exactement), et
+les explications conservent les décimales utiles, y compris 0,1125. Les tickets internes
+et à confirmer sont présentés comme des bornes retenues, avec leur provenance.
 
 **Couverture** (153 stratégies) : 31 depuis la base, 22 au label identique, 3 au label approché,
 51 au ticket général : **107 stratégies avec un ticket** (31 avant). Restent sans ticket : 23 dont
@@ -77,10 +76,10 @@ Buyout (45) et Pleiade (25) sortent à 80 M€ (1,25 × max < 80).
 aux tickets. Différence : la route retire en plus les 8 stratégies de `screening_exclusions.csv`
 (145 stratégies à l'écran, 153 dans la base complète).
 
-**Écart d'affichage connu** (non corrigé, `app/api/score.py`, Alexandre) : la colonne ticket de
-l'interface utilise `choose_ticket`, qui retombe sur le **premier** ticket de la société quand la
-stratégie n'a pas de ticket propre. Elle montre donc 0,5–10 M€ pour Sodero Transmission et
-70–200 M€ pour CAPZA Flex, alors que le moteur traite leur ticket comme inconnu.
+**Affichage** : la colonne Ticket, le panneau et l’export utilisent le même ticket sélectionné
+par le filtre. Ils montrent sa fourchette avant tolérance. Le panneau rappelle la tolérance et les
+explications E2/E3 donnent les limites appliquées. Les chiffres de couverture ci-dessus
+décrivent la PR #18 avant [l’enrichissement v3](financial-coverage-v3.md).
 
 ### Critères notés (total 100)
 
@@ -154,18 +153,17 @@ Stratégies classées, avec le classeur des tickets. **Base complète** = les 15
 (`score_operation_on_base`) ; **écran** = la route `POST /api/score`, qui retire aussi les 8
 stratégies de `screening_exclusions.csv` (Simon), soit 145 stratégies.
 
-| Niveau | Règle (config.py) | LBO d'exemple : base complète (79 classées) | LBO : écran (75 classées) | Build-up : base complète (37) | Build-up : écran (35) |
+| Niveau | Règle (config.py) | LBO d'exemple : base complète (77 classées) | LBO : écran (73 classées) | Build-up : base complète (37) | Build-up : écran (35) |
 |---|---|---|---|---|---|
-| élevé | 0 ou 1 donnée manquante (`confidence_high_max_missing` = 1) | 46 | 46 | 24 | 24 |
-| moyen | 2 ou 3 (`confidence_medium_max_missing` = 3) | 29 | 26 | 10 | 9 |
+| élevé | 0 ou 1 donnée manquante (`confidence_high_max_missing` = 1) | 47 | 47 | 24 | 24 |
+| moyen | 2 ou 3 (`confidence_medium_max_missing` = 3) | 26 | 23 | 10 | 9 |
 | faible | 4 ou plus | 4 | 3 | 3 | 2 |
 
 (Avant le classeur des tickets, sur `main` le 2026-11-29 : LBO 13 / 77 / 5 sur la base complète,
 13 / 74 / 4 à l'écran ; les tickets manquaient pour presque tous les fonds.)
 
 Décision d'Arthur (2026-11-25) : compter aussi les critères éliminatoires. Effet : un fonds dont les
-deux tickets ne sont pas publiés est au mieux « moyen » (par exemple Argos Mid-Market : 100 points,
-7 / 9, moyen ; il était « élevé » quand seuls les critères notés comptaient). Le départage comptait
+deux bornes de ticket sont inconnues est au mieux « moyen ». Le départage comptait
 déjà ces données manquantes (`missing_data` inclut les critères éliminatoires).
 
 ### Classement par société de gestion (démo)

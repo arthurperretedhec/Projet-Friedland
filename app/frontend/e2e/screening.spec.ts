@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test } from "@playwright/test";
 
 // Parcours principal sur la vraie base : décrire la cible, lancer le classement, choisir les fonds
@@ -53,10 +55,14 @@ for (const size of sizes) {
     await expect(banner).toContainText("Tethys");
     await expect(banner).toContainText("(2026)");
     await expect(drawer.getByText("Why this score")).toBeVisible();
-    // Ticket from the tickets workbook (B2: Abenex Industries 9.0, 5–20, Friedland database).
+    // Abenex Industries 9.0 uses the published 5–20 M€ ticket from strategies.csv.
     await expect(drawer.getByTestId("drawer-ticket")).toContainText("€[5-20]m");
     await expect(drawer.getByTestId("drawer-ticket")).toContainText("Friedland database");
-    await page.screenshot({ path: `test-results/screening-${size.name}-${size.width}x${size.height}.png` });
+    await expect(drawer.getByText(/Screening uses 75% of the selected minimum/)).toBeVisible();
+    await page.screenshot({
+      path: `test-results/screening-${size.name}-${size.width}x${size.height}.png`,
+      animations: "disabled",
+    });
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
   });
@@ -114,4 +120,36 @@ test("bulk selection by tier, all and none", async ({ page }) => {
   await expect(count).toHaveText("0");
   await quick.getByRole("button", { name: "All" }).click();
   await expect(count).not.toHaveText("0");
+});
+
+test("screening preserves decimal ticket bounds across display and CSV", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Company name").fill("Industrial SME (example)");
+  await page.getByLabel("Sector").selectOption("industrials");
+  await page.getByLabel("Enterprise value (€m)").fill("40");
+  await page.getByLabel("Equity ticket sought (€m)").fill("0.1125");
+  await page.getByRole("button", { name: "Find buyers" }).click();
+  await expect(page.getByTestId("results")).toBeVisible();
+  await page.getByLabel("Number of funds shown").selectOption("all");
+  await page.getByLabel("Search a management company").fill("Capital Grand Est");
+
+  const row = page.getByTestId("ranking-row").filter({ hasText: "Capital Grand Est SAS" });
+  await expect(row).toContainText("€[0.15-4]m");
+  await row.getByRole("checkbox", { name: /Include Capital Grand Est/ }).check();
+  await row.getByRole("button", { name: /^Capital Grand Est SAS/ }).click();
+  const drawer = page.getByTestId("fund-drawer");
+  await expect(drawer.getByText("Screening ticket", { exact: true })).toBeVisible();
+  await expect(drawer.getByTestId("drawer-ticket")).toContainText("€[0.15-4]m");
+  await expect(drawer.getByRole("figure", { name: "PowerPoint banner preview" })).toContainText("€[0.15-4]m");
+  await expect(drawer.getByText(/€0.15m × 0.75 = €0.1125m/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+
+  const pendingDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export selection (CSV)" }).click();
+  const download = await pendingDownload;
+  const csv = await readFile(await download.path(), "utf8");
+  expect(csv).toContain("Screening ticket;Ticket source");
+  expect(csv.split("\r\n").find((line) => line.startsWith("Capital Grand Est SAS;")))
+    .toContain(";€[0.15-4]m;Friedland database;");
 });

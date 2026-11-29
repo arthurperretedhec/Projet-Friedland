@@ -70,11 +70,10 @@ def test_a_ticket_in_strategies_csv_is_kept(data, tickets):
 
 
 def test_b_same_label_in_the_workbook_is_used(data, tickets):
-    # strategies.csv : str-ext-if-pme « Initiative & Finance - PME », tickets vides.
-    # fund_tickets.csv ligne 69 : fund-060, « Initiative & Finance - PME », 3 à 20.
-    choice = ticket_for_strategy(data, "str-ext-if-pme", tickets)
-    assert (choice.min_eur_m, choice.max_eur_m) == (3, 20)
-    assert (choice.source, choice.label) == ("workbook_label", "Initiative & Finance - PME")
+    # Le label exact de Sodero correspond au ticket publié de 0,5 à 10 M€.
+    choice = ticket_for_strategy(data, "str-sodero-development", tickets)
+    assert (choice.min_eur_m, choice.max_eur_m) == (0.5, 10)
+    assert (choice.source, choice.label) == ("workbook_label", "Sodero - Capital Développement")
 
 
 @pytest.mark.parametrize(
@@ -177,13 +176,13 @@ def test_exclusion_reason_shows_the_published_maximum_not_the_widened_one(data, 
     [
         ("str-abenex-industries-90", "source: Friedland base (strategies.csv)."),
         (
-            "str-ext-if-pme",
-            'source: tickets workbook, ticket labelled "Initiative & Finance - PME".',
+            "str-sodero-development",
+            'source: tickets workbook, ticket labelled "Sodero - Capital Développement".',
         ),
         (
             "str-pai-mid-market",
             'source: tickets workbook, ticket labelled "PAI Mid-Market" (approximate match with '
-            '"PAI Mid-Market Fund").',
+            '"PAI Mid-Market Fund") (internal intelligence).',
         ),
         ("str-ext-arlane-smallcap", "source: tickets workbook, general ticket of ARLANE."),
     ],
@@ -294,10 +293,9 @@ def test_route_shows_the_published_maximum_in_the_exclusion_reason(client):
 
 
 def test_sc6_argos_now_has_a_ticket_and_high_confidence(data, tickets):
-    # SC6 (acceptance.md) : Argos Mid-Market, build-up mid cap, ticket 40. strategies.csv : tickets
-    # vides ; fund_tickets.csv ligne 24 : « Argos Mid-Market » 30 à 100 (label identique).
+    # SC6 : Argos Mid-Market, build-up, ticket 40. La page officielle donne 30 à 100 M€.
     # 0,75 x 30 = 22,5 <= 40 <= 1,25 x 100 = 125 -> E2 et E3 remplis. Score inchangé (100) ;
-    # confiance : 7 / 9 (moyen, tickets manquants) -> 9 / 9 (élevé).
+    # confiance : 9 / 9 (élevé).
     op = Operation(
         operation_id="sc6",
         company_name="sc6",
@@ -312,9 +310,7 @@ def test_sc6_argos_now_has_a_ticket_and_high_confidence(data, tickets):
     assert result.score == 100
     assert (criterion(result, "E2").status, criterion(result, "E3").status) == ("pass", "pass")
     assert (result.confidence.criteria_known, result.confidence.level) == (9, "high")
-    assert criterion(result, "E3").explanation.endswith(
-        'source: tickets workbook, ticket labelled "Argos Mid-Market".'
-    )
+    assert criterion(result, "E3").explanation.endswith("source: Friedland base (strategies.csv).")
 
 
 # --- Ajouts après la relecture du 2026-11-29 --------------------------------------------------
@@ -400,6 +396,9 @@ def test_tolerance_bound_is_exact_in_decimal(data, tickets):
     assert fund.ticket_min_eur_m == 0.1125
     result = scored(data, tickets, "str-capital-grand-est-direct", operation(0.1125))
     assert criterion(result, "E2").status == "pass"
+    assert "€0.1125m ≥ published minimum €0.15m × 0.75 = €0.1125m" in (
+        criterion(result, "E2").explanation
+    )
 
 
 def test_small_amounts_are_shown_with_three_decimals(data, tickets):
@@ -452,9 +451,19 @@ def test_screen_counts_through_the_route(client):
             "analysis_date": "2026-11-25",
         },
     ).json()
+    # Deux sorties : 15 < 25 × 0,75 (AREV) et 15 > 10 × 1,25 (Verdoso).
     assert body["counts"] == {
         "strategies_total": 145,
-        "strategies_ranked": 75,
-        "strategies_excluded": 70,
-        "companies_ranked": 67,
+        "strategies_ranked": 73,
+        "strategies_excluded": 72,
+        "companies_ranked": 65,
     }, DATA_CHANGED
+
+
+def test_internal_ticket_explanation_qualifies_the_bound(data):
+    ticket = FundTicket("", 1.5, 15, "internal", "", False)
+    result = scored(data, {"fund-018": (ticket,)}, "str-ext-arlane-smallcap", operation(15))
+    for cid in ("E2", "E3"):
+        explanation = criterion(result, cid).explanation
+        assert "published" not in explanation
+        assert "internal intelligence" in explanation

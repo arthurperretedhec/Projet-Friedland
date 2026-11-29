@@ -205,10 +205,10 @@ def test_translation_counts_match_the_documented_diagnostic(data):
     assert sum(f.deal_types is None for f in funds) == 5, DATA_CHANGED
     assert sum(f.stake is None for f in funds) == 57, DATA_CHANGED
     assert sum(f.sectors is None for f in funds) == 5, DATA_CHANGED
-    assert sum(f.ticket_min_eur_m is None for f in funds) == 124, DATA_CHANGED
+    assert sum(f.ticket_min_eur_m is None for f in funds) == 118, DATA_CHANGED
     no_ev = sum(f.ev_min_eur_m is None and f.ev_max_eur_m is None for f in funds)
     one_ev = sum((f.ev_min_eur_m is None) != (f.ev_max_eur_m is None) for f in funds)
-    assert (no_ev, one_ev) == (131, 3), DATA_CHANGED
+    assert (no_ev, one_ev) == (122, 3), DATA_CHANGED
     assert len({row["fund_id"] for row in data.strategies.values()}) == 109, DATA_CHANGED
 
 

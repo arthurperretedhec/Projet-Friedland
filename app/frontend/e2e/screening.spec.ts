@@ -34,7 +34,7 @@ for (const size of sizes) {
     const before = Number((await count.textContent()) ?? "0");
     expect(before).toBeGreaterThan(0);
 
-    await page.getByLabel("Number of funds shown").selectOption("all");
+    await page.getByLabel("Funds shown per tier").selectOption("all");
     await page.getByLabel("Search a management company").fill("Abenex");
     const abenex = page.getByTestId("ranking-row").filter({ hasText: "Abenex Capital SAS" });
     await expect(abenex).toContainText("90");
@@ -139,7 +139,7 @@ test("screening preserves decimal ticket bounds across display and CSV", async (
   await page.getByLabel("Equity ticket sought (€m)").fill("0.1125");
   await page.getByRole("button", { name: "Find buyers" }).click();
   await expect(page.getByTestId("results")).toBeVisible();
-  await page.getByLabel("Number of funds shown").selectOption("all");
+  await page.getByLabel("Funds shown per tier").selectOption("all");
   await page.getByLabel("Search a management company").fill("Capital Grand Est");
 
   const row = page.getByTestId("ranking-row").filter({ hasText: "Capital Grand Est SAS" });

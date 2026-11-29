@@ -92,7 +92,7 @@ export function selectedRows(data: ScoreResponse, selection: Selection): BannerR
 
 // --- Contenu du bandeau (format des slides) ---------------------------------------------------
 
-const n = (v: number) => v.toLocaleString("en-GB", { maximumFractionDigits: 1 });
+const n = (v: number) => v.toLocaleString("en-GB", { maximumFractionDigits: 20 });
 
 /** Ticket au format des slides : « €[10-100]m », « €10m+ », « up to €20m », sinon null. */
 export function ticketForSlide(min: number | null, max: number | null): string | null {
@@ -108,7 +108,7 @@ const SOURCE_LABELS: Record<string, string> = {
   web: "Web research",
 };
 
-/** Ticket shown for a fund: the tickets file only (Alexandre's workbook, 2026-11-27). */
+/** Ticket selected by the scoring API, before tolerance. */
 export function fundTicket(profile: FundProfile): string | null {
   const t = profile.ticket;
   return t ? ticketForSlide(t.min_eur_m, t.max_eur_m) : null;
@@ -150,7 +150,7 @@ export function selectionCsv(rows: BannerRow[]): string {
     "Score /100",
     "Confidence",
     "Last fund",
-    "Ticket",
+    "Screening ticket",
     "Ticket source",
     "Investments in the target's sector",
     "Latest investments in France (descriptions summarised by AI where flagged)",

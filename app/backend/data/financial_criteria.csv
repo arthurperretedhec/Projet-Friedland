@@ -40,3 +40,32 @@ str-evolem-platform,Revenue,10,100,PUBLISHED_STRATEGY_RANGE,https://evolem.com/a
 str-ardian-expansion,Enterprise Value,100,500,PUBLISHED_STRATEGY_RANGE,https://www.ardian.com/expertise/private-equity/expansion,Target EV; official page,2026-11-23
 str-montefiore-vi,Enterprise Value,100,500,PUBLISHED_STRATEGY_RANGE,https://montefiore.eu/strategie-investissement/,Target EV; official site,2026-11-23
 str-argos-midmarket,EBITDA,10,30,Published target range,https://argos.fund/argos-closes-its-ninth-mid-market-fund-at-e736-million-64-above-previous-vintage/,Argos Mid-Market IX announcement dated September 2026,2026-11-23
+str-argos-climate,EBITDA,5,25,Range as published,https://argos.fund/argos-climate-action-2/,Official strategy source; see public evidence register.,2026-11-28
+str-raise-invest,Revenue,25,500,Range as published,https://www.raise.co/activites/raise-invest,Official strategy source; see public evidence register.,2026-11-28
+str-raise-impact,Revenue,10,250,Range as published,https://www.raise.co/activites/raise-impact,Official strategy source; see public evidence register.,2026-11-28
+str-argos-climate,Enterprise Value,25,200,range,https://argos.fund/argos-climate-action-2/,Official strategy source; see financial evidence register.,2026-11-28
+str-ext-demea-agro-buyout,Enterprise Value,20,250,indicative,https://www.demea-agro.com/en/cerea-partners/plateforme,Official strategy source; see financial evidence register.,2026-11-28
+str-ext-demea-agro-mezz,Enterprise Value,20,300,indicative,https://www.demea-agro.com/en/cerea-partners/plateforme,Official strategy source; see financial evidence register.,2026-11-28
+str-ext-demea-agro-senior,Enterprise Value,20,500,indicative,https://www.demea-agro.com/en/cerea-partners/plateforme,Official strategy source; see financial evidence register.,2026-11-28
+str-innova-equity,EBITDA,2,20,range,https://www.innovafonds.fr/equity/,Official strategy source; see financial evidence register.,2026-11-28
+str-innova-equity,Revenue,10,150,range,https://www.innovafonds.fr/equity/,Official strategy source; see financial evidence register.,2026-11-28
+str-innova-flex,EBITDA,2,12,range,https://www.innovafonds.fr/flex/,Official strategy source; see financial evidence register.,2026-11-28
+str-innova-flex,Revenue,15,150,range,https://www.innovafonds.fr/flex/,Official strategy source; see financial evidence register.,2026-11-28
+str-sparring-transmission,EBITDA,3,15,range,https://sparringcapital.com/transmission/,Official strategy source; see financial evidence register.,2026-11-28
+str-sparring-transmission,Revenue,20,70,range,https://sparringcapital.com/transmission/,Official strategy source; see financial evidence register.,2026-11-28
+str-b-capital,Enterprise Value,30,150,range,https://b-and-capital.com/notre-approche/,Official strategy source; see financial evidence register.,2026-11-28
+str-weinberg-coinvest,Enterprise Value,25,200,range,https://www.weinbergcapital.com/expertise/wp-co-invest/,Official strategy source; see financial evidence register.,2026-11-28
+str-ext-arev-i,Enterprise Value,40,200,range,https://arevpartners.com,Official strategy source; see financial evidence register.,2026-11-28
+str-astorg-flagship,Enterprise Value,500,,Indicative range extends beyond EUR 1500m; upper bound open,https://www.astorg.com/approach/developershowandtellagency,Official strategy source; see financial evidence register.,2026-11-28
+str-frenchfood-agro,Enterprise Value,2,25,range,https://frenchfoodcapital.com/frenchfood-agroinvest/,Official strategy source; see financial evidence register.,2026-11-28
+str-sodero-development,Revenue,4,,strictly above,https://www.sodero.fr/capital-developpement/,Official strategy source; see financial evidence register.,2026-11-28
+str-sodero-transition,Revenue,3,,strictly above,https://www.sodero.fr/capital-transition/,Official strategy source; see financial evidence register.,2026-11-28
+str-sodero-transmission,Enterprise Value,5,50,range,https://www.sodero.fr/capital-transmission/,Official strategy source; see financial evidence register.,2026-11-28
+str-ardian-buyout,Enterprise Value,400,2000,range,https://www.ardian.com/news-insights/article/buyout-privileged-access-european-family-and-founder-led-primary-transactions,Official strategy source; see financial evidence register.,2026-11-28
+str-archimed-medrise,Enterprise Value,10,30,indicative buyout valuation,https://www.archimed.group/news/archimed-acquires-seqcenter-a-fast-growing-player-in-cutting-edge-dna-and-rna-gene-sequencing/,Official strategy source; see financial evidence register.,2026-11-28
+str-meanings-midcap,Revenue,30,150,range,https://www.meanings.com/expertises,Official strategy source; see financial evidence register.,2026-11-28
+str-meanings-infrastructure,Enterprise Value,30,150,range,https://www.meanings.com/expertises,Official strategy source; see financial evidence register.,2026-11-28
+str-ext-alpha-private-equity,Enterprise Value,100,500,range,https://www.alphape.com/our-strategy,Official strategy source; see financial evidence register.,2026-11-28
+str-ext-alpha-private-equity,Equity,50,125,indicative; larger transactions possible with partners,https://www.alphape.com/our-strategy,Official strategy source; see financial evidence register.,2026-11-28
+str-ext-chevrillon-invest,Revenue,10,250,range,https://www.groupechevrillon.com/la-societe/,Official strategy source; see financial evidence register.,2026-11-28
+str-ext-chevrillon-invest,Equity,30,100,indicative; smaller projects possible,https://www.groupechevrillon.com/la-societe/,Official strategy source; see financial evidence register.,2026-11-28

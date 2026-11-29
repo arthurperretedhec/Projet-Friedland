@@ -123,6 +123,7 @@ class TicketChoice:
     strategy_name: str | None = None
     to_confirm: bool = False
     source_url: str | None = None
+    source_type: str = "base"
 
     def source_text(self) -> str:
         if self.source == "base":
@@ -154,12 +155,13 @@ def ticket_for_strategy(
     row = data.strategies[strategy_id]
     low, high = _amount(row["equity_ticket_min_eur_m"]), _amount(row["equity_ticket_max_eur_m"])
     if low is not None or high is not None:
-        return TicketChoice(low, high, "base")
+        return TicketChoice(
+            low, high, "base", label=row["strategy_name"], source_url=row["source_url"]
+        )
     name, company = row["strategy_name"], row["management_company"]
     candidates = tickets.get(row["fund_id"], ())
     wanted = _norm(name)
     exact = [t for t in candidates if t.label and _norm(t.label) == wanted]
-    # Label approché (comme choose_ticket de l'affichage) : l'un contient l'autre.
     # Label approché : l'un contient l'autre, sans être identique (l'identique est l'étape 2).
     approx = [
         t
@@ -186,6 +188,7 @@ def ticket_for_strategy(
                 name,
                 t.to_confirm,
                 t.source_url or None,
+                t.source_type,
             )
     if general:
         t = general[0]
@@ -198,6 +201,7 @@ def ticket_for_strategy(
             name,
             t.to_confirm,
             t.source_url or None,
+            t.source_type,
         )
     # Les tickets d'AUTRES stratégies de la société ne sont jamais appliqués.
     return None
@@ -262,34 +266,28 @@ def funds_from_base(
 
 
 def _fmt(value: float) -> str:
-    """Comme le moteur (15.0 -> "15", 12.5 -> "12.5"), avec 3 décimales sous 1 M€ pour que
-    0,223 et 0,225 ne s'affichent pas tous les deux « 0.22 »."""
-    decimals = 3 if abs(value) < 1 else 2
-    return f"{value:.{decimals}f}".rstrip("0").rstrip(".")
+    return format(Decimal(str(value)).normalize(), "f")
 
 
 def _ticket_explanation(criterion_id: str, status: str, ticket: float, choice: TicketChoice) -> str:
     if criterion_id == "E2":
         bound, factor = choice.min_eur_m, TICKET_MIN_TOLERANCE
         verb = "≥" if status == "pass" else "below"
-        what = "published minimum"
+        limit = "minimum"
     else:
         bound, factor = choice.max_eur_m, TICKET_MAX_TOLERANCE
         verb = "≤" if status == "pass" else "above"
-        what = "published maximum"
+        limit = "maximum"
+    unverified = choice.source_type == "internal" or choice.to_confirm
+    qualification = "selected" if unverified else "published"
+    source = choice.source_text()
+    if choice.source_type == "internal":
+        source += " (internal intelligence)"
     widened = _times(bound, factor)
-    shown_ticket, shown_widened = _fmt(ticket), _fmt(widened)
-    if shown_ticket == shown_widened and ticket != widened:
-        # Ex. ticket 25,001 contre borne 25 : afficher 3 décimales, sinon « 25 above 25 ».
-        shown_ticket, shown_widened = _fmt3(ticket), _fmt3(widened)
     return (
-        f"Ticket of €{shown_ticket}m {verb} {what} €{_fmt(bound)}m × {factor:g} = "
-        f"€{shown_widened}m (tolerance); source: {choice.source_text()}."
+        f"Ticket of €{_fmt(ticket)}m {verb} {qualification} {limit} €{_fmt(bound)}m × "
+        f"{factor:g} = €{_fmt(widened)}m (tolerance); source: {source}."
     )
-
-
-def _fmt3(value: float) -> str:
-    return f"{value:.3f}".rstrip("0").rstrip(".")
 
 
 def annotate_ticket_sources(
@@ -298,7 +296,7 @@ def annotate_ticket_sources(
     data: InvestorData,
     tickets: Mapping[str, tuple[FundTicket, ...]],
 ) -> ScoringResult:
-    """Réécrit les explications E2/E3 (et les raisons d'exclusion) avec la borne publiée, la
+    """Réécrit les explications E2/E3 (et les raisons d'exclusion) avec la borne retenue, la
     tolérance et la source du ticket ; ajoute un avertissement si le ticket est à confirmer.
     Ne change ni les scores, ni les exclusions, ni le classement."""
 

@@ -151,3 +151,10 @@ None. The app reads the CSV files at startup.
 | 2026-11-26 | `app/backend/data/portfolio_extended.csv` (separate from Simon's `portfolio.csv`, unchanged), read by `app/data/portfolio_extended.py` at startup into `ScoringBase.holdings`; display only, never used by the score engine. "Latest investments in France" rule: equity only, country France or not published, newest first, else source-page order, 3 shown. Short descriptions in the slide format are AI summaries flagged in the file. Fund selection and stars live in the browser (no storage) until the PowerPoint export exists | the banner needs holdings that the base did not have; keeping a separate file avoids touching Simon's data and keeps the engine unchanged | Alexandre Robin |
 | 2026-11-26 | Banner column "Investments in <target sector> sector": holdings whose sector code (published, or classified by the AI and flagged `sector_by = ai_classified`) covers the target sector through `reference.DATA_SECTORS`; equity only, any country, newest first, 3 max; the France column then skips those companies. Visual identity from the owner's brief (white, aubergine, navy, square corners, Jost with offline fallback) | the discussion materials show both columns; one shared translation table avoids a second sector mapping | Alexandre Robin |
 | 2026-11-24 | Load the normalized investor CSV snapshot and project legacy scoring inputs separately | Preserve source IDs, relationships and financial provenance while keeping the scoring branch independent | owner import and integration request |
+
+### Financial coverage v3
+
+The scoring API uses the same published ticket selection for the filter and profile. E2/E3
+apply the existing tolerance to the selected bounds. The profile carries the published
+bounds and source for the ranking, banner and CSV. The [financial report](financial-coverage-v3.md)
+records the merged data evidence and coverage of active strategies.

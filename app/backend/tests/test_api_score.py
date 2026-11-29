@@ -211,7 +211,7 @@ def test_each_company_carries_the_published_profile_of_its_best_strategy(client)
     in_sector = profile.pop("sector_investments")
     for logo_field in ("logo_url", "logo_white", "logo_verified"):  # testés à part
         profile.pop(logo_field)
-    # Classeur des tickets, B2 : « Abenex Industries 9.0 : 5–20 M€ », base Friedland.
+    # La base stratégies est prioritaire pour Abenex Industries 9.0 (5–20 M€).
     assert profile.pop("ticket") == {
         "label": "Abenex Industries 9.0",
         "min_eur_m": 5,
@@ -305,3 +305,41 @@ def test_local_logo_file_is_served_as_a_relative_path(client):
     )
     assert capza["profile"]["logo_url"] == "/logos/fund-031.png"
     assert capza["profile"]["logo_white"] is True
+
+
+def test_profile_uses_only_the_ticket_selected_for_scoring():
+    from app.data.fund_tickets import FundTicket
+    from app.data.investors import load_investors
+    from app.logic.scoring.real_data import fund_from_strategy
+
+    data = load_investors()
+    unrelated = FundTicket("Unrelated vehicle", 500, 600, "web", "", True)
+    tickets = {"fund-001": (unrelated,)}
+    known = "str-abenex-industries-90"
+    unknown = "str-abenex-smallcap-ii"
+    profile = score_module.fund_profile(data, known, tickets=tickets)
+    assert profile.ticket is not None
+    assert (profile.ticket.min_eur_m, profile.ticket.max_eur_m) == (5, 20)
+    scored = fund_from_strategy(data, known, tickets)
+    assert (scored.ticket_min_eur_m, scored.ticket_max_eur_m) == (3.75, 25)
+    assert score_module.fund_profile(data, unknown, tickets=tickets).ticket is None
+
+    general = FundTicket("", 10, 40, "web", "https://example.org/ticket", True)
+    tickets = {"fund-001": (unrelated, general)}
+    profile = score_module.fund_profile(data, unknown, tickets=tickets)
+    assert profile.ticket is not None
+    assert (profile.ticket.min_eur_m, profile.ticket.max_eur_m) == (10, 40)
+    assert profile.ticket.source_type == "web" and profile.ticket.to_confirm
+
+
+@pytest.mark.parametrize(
+    ("ticket", "excluded"), [(11.24, True), (11.25, False), (125, False), (125.01, True)]
+)
+def test_argos_climate_applies_tolerance_to_the_public_ticket(client, ticket, excluded):
+    response = client.post(
+        "/api/score",
+        json={**LBO_SMALL, "equity_ticket_eur_m": ticket, "enterprise_value_eur_m": 150},
+    )
+    assert response.status_code == 200
+    excluded_ids = {row["strategy_id"] for row in response.json()["excluded"]}
+    assert ("str-argos-climate" in excluded_ids) == excluded

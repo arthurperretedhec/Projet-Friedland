@@ -90,6 +90,11 @@ describe("toggle and selectedRows", () => {
 });
 
 describe("ticketForSlide", () => {
+  it.each([[0.15, "0.15"], [0.225, "0.225"], [1.5, "1.5"], [15, "15"], [0.1125, "0.1125"]])(
+    "preserves significant decimals in %s M€",
+    (amount, expected) => expect(ticketForSlide(amount, null)).toBe(`€${expected}m+`),
+  );
+
   it("uses the slide format", () => {
     expect(ticketForSlide(10, 100)).toBe("€[10-100]m");
     expect(ticketForSlide(2.5, null)).toBe("€2.5m+");
@@ -134,17 +139,19 @@ describe("selectionCsv", () => {
     expect(lines[2]).toBe("Excluded Partners;X Fund;Added manually;Yes;;;;;;;;;;");
   });
 
-  it("exports the ticket of the tickets file with its source", () => {
-    const ticket = { label: null, min_eur_m: 10, max_eur_m: 50, source_type: "web", source_url: "https://x", to_confirm: true };
+  it("exports the selected ticket with its source", () => {
+    const ticket = { label: null, min_eur_m: 0.15, max_eur_m: 50, source_type: "web", source_url: "https://x", to_confirm: true };
     const row = { ...selectedRows(data, initialSelection(data))[0] };
     row.profile = profile({ ticket });
     const line = selectionCsv([row]).split("\r\n")[1];
-    expect(line).toContain(";€[10-50]m;Web research (third-party source, to confirm);");
+    expect(line).toContain(";€[0.15-50]m;Web research (third-party source, to confirm);");
+    row.profile = profile({ ticket: { ...ticket, source_type: "internal", to_confirm: false } });
+    expect(selectionCsv([row])).toContain(";€[0.15-50]m;Internal intelligence;");
   });
 });
 
 describe("fundTicket", () => {
-  it("uses the tickets file, never the strategy's own bounds", () => {
+  it("uses the ticket selected by the API", () => {
     const ticket = { label: "X", min_eur_m: 5, max_eur_m: 20, source_type: "base", source_url: null, to_confirm: false };
     expect(fundTicket(profile({ ticket, equity_ticket_min_eur_m: 1, equity_ticket_max_eur_m: 2 }))).toBe("€[5-20]m");
     expect(fundTicket(profile({ equity_ticket_min_eur_m: 1, equity_ticket_max_eur_m: 2 }))).toBeNull();

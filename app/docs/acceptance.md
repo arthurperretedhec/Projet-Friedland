@@ -89,7 +89,7 @@ Real funds (`app/backend/data/strategies.csv`, snapshot of 2026-11-24, checked 2
 | Id | Real strategy (CSV values) | Hand working | Expected score | Tolerance | Test | Status |
 |---|---|---|---|---|---|---|
 | SC5 | `str-abenex-industries-90`, LBO small: deal_types `buyout;growth`, stake `majority;controlling_minority`, sector `INDUSTRIALS` (themes), ticket 5–20, EV min empty, EV max 60; source abenex.com (first closing) | kept: buyout covers primary LBO, 5 ≤ 15 ≤ 20, stake both; sector 35; EV 40 ≤ 60 (one bound) 35; fund size missing 20 × 0.5 = 10; fund year missing 10 × 0.5 = 5; 35 + 35 + 10 + 5 | 85 | exact | `test_real_fund_1_abenex_industries_for_lbo_small_is_85` | passing |
-| SC6 | `str-argos-midmarket`, build-up mid: deal_types `buyout;build_up`, stake `majority`, sectors `BUSINESS_SERVICES;INDUSTRIALS` (generalist plus preferences), tickets empty, EV 50–250; source argos.fund | kept: build_up covered, tickets missing (not excluded, 2 warnings), majority; sector 35; 50 ≤ 150 ≤ 250 35; 10; 5; 35 + 35 + 10 + 5 | 85 | exact | `test_real_fund_2_argos_midmarket_for_buildup_mid_is_85` | passing |
+| SC6 | `str-argos-midmarket`, build-up mid: deal_types `buyout;build_up`, stake `majority`, sectors `BUSINESS_SERVICES;INDUSTRIALS` (generalist plus preferences), ticket 30–100, EV 50–250; source argos.fund | kept: build_up covered, 22.5 ≤ 40 ≤ 125 with tolerance, majority; sector 35; 50 ≤ 150 ≤ 250 35; 10; 5; 35 + 35 + 10 + 5 | 85 | exact | `test_real_fund_2_argos_midmarket_for_buildup_mid_is_85` | passing |
 | SC7 | `str-antin-flagship`, LBO small: deal_types `infrastructure_equity` (non-PE), ticket min 400, stake empty | excluded: no PE deal type (E1) and 15 < 400 (E2); score 0 | excluded, 0 | exact | `test_real_fund_3_antin_flagship_is_excluded_from_lbo_small` | passing |
 
 ### Criteria v2 (default since 2026-11-25, `SCORING_CONFIG`)
@@ -107,7 +107,7 @@ then `strategy_id`. Confidence: missing data over the 9 active criteria (elimina
 | SC3 | Alpha with EV 80.4–200, operation A with EV 60.3 | 82.5 | EV no longer scored; 40 + 25 + 15 + France 10 + `transmission` 10 | 100 | `test_sc3_v2_decimal_ev_no_longer_counts_and_alpha_is_100` | passing |
 | SC4 | Half-up rounding with a modified v1 configuration | 60.3 | rounding mechanism, unchanged in v2 (same `_round`); kept as a v1 configuration test | – | `test_total_is_rounded_half_up` (v1) | passing |
 | SC5 | `str-abenex-industries-90`, LBO small (strategies.csv line 2): BUYOUT; CONTROL_POSSIBLE; France;Italy;Benelux; `thematic_sector_focus` | 85 | `industrials` 40 + BUYOUT 25 + CONTROL_POSSIBLE 15 + France 10 + no `transmission` 0; confidence 9/9 (0 missing) high | 90 | `test_sc5_v2_abenex_industries_for_lbo_small_is_90` | passing |
-| SC6 | `str-argos-midmarket`, build-up mid (line 46): BUYOUT; CONTROL_POSSIBLE; France;...;Europe; `buy_and_build`; tickets empty | 85 | 40 + 25 + 15 + 10 + `buy_and_build` 10; confidence 7/9 (2 tickets missing) medium with the base only; 9/9 high with the tickets workbook since 2026-11-29 (see "Tickets from the workbook") | 100 | `test_sc6_v2_argos_midmarket_for_buildup_mid_is_100` | passing |
+| SC6 | `str-argos-midmarket`, build-up mid (line 46): BUYOUT; CONTROL_POSSIBLE; France;...;Europe; `buy_and_build`; ticket 30–100 | 85 | 40 + 25 + 15 + 10 + `buy_and_build` 10; confidence 9/9 high with the direct ticket | 100 | `test_sc6_v2_argos_midmarket_for_buildup_mid_is_100` | passing |
 | SC7 | `str-antin-flagship`, LBO small | excluded | unchanged: E1 (non-PE) and E2 (15 < 400; since 2026-11-29: 15 < 0.75 × 400 = 300) | excluded | `test_sc7_v2_antin_flagship_still_excluded` | passing |
 | SC8 | `str-aldebaran-transform`, LBO small: `family_succession` now covers primary LBO; SPECIAL_SITUATIONS with BUYOUT secondary; CONTROL_POSSIBLE; France; no `transmission` | excluded (E1) before 2026-11-25; 67.5 under `SCORING_CONFIG_V1` since then, because the `family_succession` translation is shared by both configurations (sector 35 + EV both bounds missing 17.5 + 10 + 5) | 40 + 12.5 + 15 + 10 + 0 | 77.5 | `test_aldebaran_now_eligible_thanks_to_family_succession` | passing |
 
@@ -124,12 +124,12 @@ tickets come from `strategies.csv`, so the workbook does not change them; see SC
 | Id | Case | Before (2026-11-25) | Hand working (2026-11-29) | After | Test | Status |
 |---|---|---|---|---|---|---|
 | SC5 | Abenex Industries 9.0, LBO small | 90, confidence 9/9 high | ticket from the base 5–20 → 3.75–25 ∋ 15; points unchanged | 90, 9/9 high; E2/E3 explanations now show "published minimum €5m × 0.75" and "source: Friedland base" | `test_sc5_abenex_score_and_confidence_with_the_workbook`, `test_source_is_shown_for_each_case` | passing |
-| SC6 | Argos Mid-Market, build-up mid | 100, confidence 7/9 medium (2 tickets missing) | `fund_tickets.csv` line 24 "Argos Mid-Market" 30–100 (same label) → 22.5–125 ∋ 40 → E2 and E3 pass | **100, confidence 9/9 high** | `test_sc6_argos_now_has_a_ticket_and_high_confidence`, `test_sc6_v2_argos_midmarket_for_buildup_mid_is_100` | passing |
+| SC6 | Argos Mid-Market, build-up mid | 100, confidence 7/9 medium (2 tickets missing) | `strategies.csv` direct Argos Mid-Market ticket 30–100 → 22.5–125 ∋ 40 → E2 and E3 pass | **100, confidence 9/9 high** | `test_sc6_argos_now_has_a_ticket_and_high_confidence`, `test_sc6_v2_argos_midmarket_for_buildup_mid_is_100` | passing |
 | SC7 | Antin Flagship, LBO small | excluded (E1, E2: "below the fund minimum (€400m)") | base minimum 400 → 0.75 × 400 = 300 > 15 | still excluded; E2 reason now "below published minimum €400m × 0.75 = €300m (tolerance); source: Friedland base" | `test_exclusion_below_the_published_minimum_is_rewritten` | passing |
 | SC8 | Aldebaran Transform, LBO small | 77.5 | base 10–50 → 7.5–62.5 ∋ 15 | 77.5 (unchanged) | `test_sc8_aldebaran_unchanged_with_the_workbook` | passing |
 | SC9 | Common test case, F&B primary LBO, majority: VE 60 / ticket 25 vs VE 200 / ticket 80 | Tier 1 (≥ 80) at 25: 9 companies (before the workbook, 8 of the 9 had both tickets missing; Amethis Europe had only a base minimum of 10) | at 80: ARLANE 5–20 (1.25 × 20 = 25), I&F PME 3–20 (25), MBO+ Buyout 10–45 (56.25), Pleiade 8–25 (31.25) all < 80 → excluded by E3; each of these 4 scores 20 + 25 + 15 + 10 + 10 = 80 at €25m (sector 40 × 0.5, BUYOUT, CONTROL_POSSIBLE, France, transmission) | Tier 1: **9 at €25m, 5 at €80m** (same on the screen and on the full base) | `test_tier1_differs_between_a_25m_and_an_80m_ticket` | passing |
 | SC10 | Sodero Capital Développement, growth minority, ticket 80 | – | line 102: 0.5–10 → 1.25 × 10 = 12.5 < 80 → E3 fails | excluded; reason shows "published maximum €10m", not "€12.5m" | `test_exclusion_reason_shows_the_published_maximum_not_the_widened_one` | passing |
-| SC11 | Confidence spread, LBO small (industrials, VE 40, ticket 15), with the workbook | main: full base 13 / 77 / 5 (95 ranked); screen 13 / 74 / 4 (91 ranked) | engine output (regression snapshot, not hand-worked) | full base **46 / 29 / 4** (79 ranked, 74 excluded); screen **46 / 26 / 3** (75 ranked of 145) | `test_confidence_spread_snapshot`, `test_screen_counts_through_the_route` | passing |
+| SC11 | Confidence spread, LBO small (industrials, VE 40, ticket 15), with the workbook | main: full base 13 / 77 / 5 (95 ranked); screen 13 / 74 / 4 (91 ranked) | engine output (regression snapshot, not hand-worked) | full base **47 / 26 / 4** (77 ranked, 76 excluded); screen **73 ranked, 72 excluded** (145 total) | `test_confidence_spread_snapshot`, `test_screen_counts_through_the_route` | passing |
 
 ## Edge cases and errors
 
@@ -142,3 +142,13 @@ tickets come from `strategies.csv`, so the workbook does not change them; see SC
 | E6 | backend not running when the banker asks for the ranking | "Le serveur ne répond pas…" with the command to start it | passing (`interpretScore` tests) |
 | E7 | a fund has no collected holdings, or a value of the banner is not in the base | the banner shows "n.d." or "Portefeuille pas encore collecté pour ce fonds", never an invented value; an AI-written description is labelled as such | passing (`selection.test.ts`, `test_portfolio_extended.py`) |
 | E4 | a strategy has no deals or no portfolio rows | the block shows "No deal recorded in the base" / "No portfolio company recorded" | open |
+
+### Financial coverage v3
+
+Argos Climate Action publishes a ticket of 15–100 M€. Applying the PR #18 tolerance gives
+11.25–125 M€. For a compatible operation, 11.24 and 125.01 are excluded, whereas both
+boundary values pass. The API profile test verifies that the displayed bounds come from
+the same selection and that a ticket for an unrelated strategy cannot be shown.
+
+Astorg Flagship keeps its EUR 500m EV minimum and an open maximum. A EUR 2,000m EV meets
+the known minimum and earns 35 points on G2 in v1. The missing upper bound remains flagged.

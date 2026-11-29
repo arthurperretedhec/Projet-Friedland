@@ -196,14 +196,14 @@ def test_confidence_spread_snapshot(data):
     # Instantané de non-régression (sortie du moteur, pas un calcul à la main), LBO small.
     # 2026-11-25 : 95 stratégies classées, élevé 13, moyen 77, faible 5.
     # 2026-11-29 : même chemin que l'application (classeur des tickets + tolérance 0,75 / 1,25) :
-    # 79 stratégies classées, 74 exclues ; élevé 46, moyen 29, faible 4 (bien plus de tickets
-    # connus, donc moins de données manquantes).
+    # Enrichissement : deux stratégies sortent (AREV et Verdoso). La confiance
+    # est élevée pour 47, moyenne pour 26 et faible pour 4 stratégies classées.
     result = score_operation_on_base(LBO_SMALL, data, tickets=load_fund_tickets())
     levels = [r.confidence.level for r in result.ranked]
-    assert (len(result.ranked), len(result.excluded)) == (79, 74), DATA_CHANGED
+    assert (len(result.ranked), len(result.excluded)) == (77, 76), DATA_CHANGED
     assert (levels.count("high"), levels.count("medium"), levels.count("low")) == (
-        46,
-        29,
+        47,
+        26,
         4,
     ), DATA_CHANGED
 

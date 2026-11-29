@@ -40,3 +40,19 @@ str-ext-pleiade-longterm,8,25,investment_amount_unspecified,EUR m,https://www.pl
 str-ext-socadif-growth,,10,investment_amount_maximum_indicative,EUR m,https://www.socadif.fr/politique-investissement/,"10m standalone, may exceed with Crédit Agricole group co-investors; shares + convertibles",2026-11-23
 str-ext-sofipaca-equity,1,7,investment_amount_hybrid,EUR m,https://www.sofipaca.fr/capital-investissement/,Shares + bonds; up to 30m with CA group coinvestors,2026-11-23
 str-adaxtra-pme,2,8,equity_and_quasi_equity_combined,EUR m,https://new.adaxtra.com/adaxtra-pme/,Official indexed excerpt reports 2–8m per deal; direct page unavailable during current pass. Not a pure equity bound.,2026-11-23
+str-capza-flex,20,80,mixed_equity_mezzanine,EUR m,https://capza.co/expertise/flex-equity/,including build-up; equities and convertible debt | From €20m to €80m | NOT PURE EQUITY,2026-11-28
+str-capza-flex-mid,50,150,mixed_equity_convertibles,EUR m,https://capza.co/fr/expertise/flex-equity-mid-market-fr/,De 50 à 150M€ | NOT PURE EQUITY,2026-11-28
+str-raise-invest,15,60,investment_amount_unspecified,EUR m,https://www.raise.co/activites/raise-invest,15-60M€ de ticket d’investissement | NOT PURE EQUITY,2026-11-28
+str-raise-impact,10,30,investment_amount_unspecified,EUR m,https://www.raise.co/activites/raise-impact,10-30M€ de ticket d’investissement | NOT PURE EQUITY,2026-11-28
+str-evolem-start,0.1,3,investment_amount_unspecified,EUR m,https://evolem.com/en/activities/start-2/,ticket sizes ranging from €100k to €3m | NOT PURE EQUITY,2026-11-28
+str-merieux-innovation,3,15,investment_amount_unspecified,EUR m,https://merieux-partners.com/about-us/,Mérieux Innovation 2 - €3m to €15m Investment range | NOT PURE EQUITY,2026-11-28
+str-sagard-midcap,40,200,investment_amount_unspecified,EUR m,https://www.sagard.com/midcap/,capital deployed over the course of a growth project | Flexibility in ticket size (€40-€200m) | NOT PURE EQUITY,2026-11-28
+str-ext-idia-agri,1,45,own_capital_or_coinvest,EUR m,https://www.ca-idia.com/agri-agro-alimentaire/,Taille des tickets d'investissement : 1 M€ à 45 M€ | NOT PURE EQUITY,2026-11-28
+str-b-capital,15,45,investment_amount_unspecified,EUR m,https://b-and-capital.com/notre-approche/,generic; see financial evidence register.,2026-11-28
+str-tikehau-decarbon,40,200,investment_amount_unspecified,EUR m,https://www.tikehaucapital.com/en/expertise/private-equity,generic; see financial evidence register.,2026-11-28
+str-tikehau-cyber,10,50,investment_amount_unspecified,EUR m,https://www.tikehaucapital.com/en/expertise/private-equity,generic; see financial evidence register.,2026-11-28
+str-emz-management,15,150,investment_amount_unspecified,EUR m,https://emzpartners.com/,generic; see financial evidence register.,2026-11-28
+str-sodero-transition,1,10,investment_amount_unspecified,EUR m,https://www.sodero.fr/capital-transition/,indicative tickets; see financial evidence register.,2026-11-28
+str-keensight-growth,10,800,investment_amount_unspecified,EUR m,https://keensight.com/about-us/,generic; may include leverage; see financial evidence register.,2026-11-28
+str-ext-btpki-minority,0.5,,investment_amount_unspecified,EUR m,https://www.btpki.fr/,generic mixed instruments; 5m or more; see financial evidence register.,2026-11-28
+str-ext-capelia-transmission,3,12,investment_amount_unspecified,EUR m,https://capelia.net/,generic; see financial evidence register.,2026-11-28

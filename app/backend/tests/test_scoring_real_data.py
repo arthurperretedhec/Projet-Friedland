@@ -201,8 +201,8 @@ def test_real_fund_2_argos_midmarket_for_buildup_mid_is_85(data):
     # strategies.csv, str-argos-midmarket (source : argos.fund/fr/argos-mid-market) :
     #   deal_types buyout;build_up -> primary_lbo, secondary_lbo, build_up ; stake majority
     #   sectors BUSINESS_SERVICES;INDUSTRIALS, scope GENERALIST_PLUS_PREFERENCES
-    #   ticket : vide (min et max) ; VE 50 à 250 ; taille et année du fonds : absentes
-    # E1 build_up couvert : rempli. E2, E3 : donnée manquante (conservé, alerte). E4 : rempli.
+    #   ticket : 30 à 100 ; VE 50 à 250 ; taille et année du fonds : absentes
+    # E1 et E4 compatibles. E2/E3 : 22,5 ≤ 40 ≤ 125 avec la tolérance.
     # G1 business_services ciblé : 35. G2 50 <= 150 <= 250 : 35.
     # G3 manquant : 10. G4 manquant : 5. Total : 35 + 35 + 10 + 5 = 85.
     result = by_id(score_operation_on_base(BUILDUP_MID, data, CONFIG_V1), "str-argos-midmarket")
@@ -210,8 +210,8 @@ def test_real_fund_2_argos_midmarket_for_buildup_mid_is_85(data):
     assert points(result) == {"G1": 35, "G2": 35, "G3": 10, "G4": 5}
     assert result.score == 85
     statuses = {c.id: c.status for c in result.criteria if c.kind == "eliminatory"}
-    assert statuses == {"E1": "pass", "E2": "missing", "E3": "missing", "E4": "pass"}
-    assert sum("to check before contact" in w for w in result.warnings) == 2
+    assert statuses == {"E1": "pass", "E2": "pass", "E3": "pass", "E4": "pass"}
+    assert not any("to check before contact" in w for w in result.warnings)
 
 
 def test_real_fund_3_antin_flagship_is_excluded_from_lbo_small(data):
@@ -227,3 +227,14 @@ def test_real_fund_3_antin_flagship_is_excluded_from_lbo_small(data):
         "Minimum ticket",
     ]
     assert "no private equity deal type" in result.exclusion_reasons[0]
+
+
+def test_astorg_flagship_open_ev_range_accepts_ev_above_1500(data):
+    fund = fund_from_strategy(data, "str-astorg-flagship")
+    assert (fund.ev_min_eur_m, fund.ev_max_eur_m) == (500, None)
+    operation = LBO_SMALL.model_copy(update={"enterprise_value_eur_m": 2000})
+    result = by_id(score_operation_on_base(operation, data, CONFIG_V1), fund.strategy_id)
+    assert not result.excluded
+    ev = next(c for c in result.criteria if c.id == "G2")
+    assert (ev.status, ev.points) == ("full", 35)
+    assert "ev_max_eur_m" in result.missing_data

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { HealthStatus } from "@/components/HealthStatus";
 import { ScreeningApp } from "@/components/ScreeningApp";
 import { APP_NAME } from "@/lib/site";
@@ -18,9 +20,9 @@ export default function Home() {
               New screening
             </span>
           </nav>
-          <p className="label-caps ml-auto hidden !font-normal normal-case !tracking-normal text-[var(--muted)] md:block">
-            112 management companies · 153 strategies · France
-          </p>
+          <Link href="/about" className="label-caps ml-auto border-b-2 border-transparent pb-1 !text-[var(--heading)] transition-colors hover:border-[var(--accent)] focus-visible:border-[var(--accent)]">
+            About us
+          </Link>
         </div>
       </header>
 

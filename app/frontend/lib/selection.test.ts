@@ -8,6 +8,8 @@ import {
   selectedRows,
   selectionCsv,
   setIncluded,
+  selectTopInTier,
+  topFundIdsInTier,
   fundTicket,
   ticketSourceLabel,
   ticketForSlide,
@@ -86,6 +88,25 @@ describe("toggle and selectedRows", () => {
   it("setIncluded checks or unchecks several funds at once", () => {
     const s = setIncluded(initialSelection(data), ["a", "b", "c"], false);
     expect(selectedRows(data, s)).toEqual([]);
+  });
+});
+
+describe("Top 10 selection by tier", () => {
+  it("replaces only the requested tier's selection and keeps other tiers unchanged", () => {
+    const rankedCompanies = [
+      ...Array.from({ length: 12 }, (_, i) => ranked(i + 1, 90 - i * 0.1, `tier1-${i}`)),
+      ...Array.from({ length: 23 }, (_, i) => ranked(i + 13, 75 - i * 0.1, `tier2-${i}`)),
+      ranked(36, 40, "tier3"),
+    ];
+    const response = { companies: rankedCompanies, excluded_companies: [excluded] } as unknown as ScoreResponse;
+    const allTier2 = rankedCompanies.filter((c) => c.score >= 60 && c.score < 80).map((c) => c.fund_id);
+    const selected = setIncluded(initialSelection(response), allTier2, true);
+    const capped = selectTopInTier(selected, rankedCompanies, 2, 10);
+    expect(topFundIdsInTier(rankedCompanies, 2, 10)).toHaveLength(10);
+    expect(allTier2.filter((id) => capped[id]?.included)).toHaveLength(10);
+    expect(rankedCompanies.filter((c) => c.score >= 80 && capped[c.fund_id]?.included)).toHaveLength(12);
+    expect(capped["tier3"]?.included).toBe(false);
+    expect(capped["fund-x"]?.included).toBe(false);
   });
 });
 

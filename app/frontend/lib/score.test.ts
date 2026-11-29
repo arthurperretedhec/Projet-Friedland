@@ -136,9 +136,31 @@ describe("filterCompanies", () => {
   });
   it("filters by tier, confidence, accent-insensitive search and limit", () => {
     expect(filterCompanies(list, { ...DEFAULT_VIEW, minTier: 2 }).shown.map((c) => c.rank)).toEqual([1, 2]);
+    expect(filterCompanies(list, { ...DEFAULT_VIEW, selectedTier: 2 }).shown.map((c) => c.rank)).toEqual([2]);
+    expect(filterCompanies(list, { ...DEFAULT_VIEW, selectedTier: 3 }).shown.map((c) => c.rank)).toEqual([3]);
+    expect(filterCompanies(list, { ...DEFAULT_VIEW, selectedTier: 1 }).shown.map((c) => c.rank)).toEqual([1]);
     expect(filterCompanies(list, { ...DEFAULT_VIEW, hideLowConfidence: true }).shown.map((c) => c.rank)).toEqual([1, 3]);
     expect(filterCompanies(list, { ...DEFAULT_VIEW, search: "beta" }).shown.map((c) => c.rank)).toEqual([2]);
     expect(filterCompanies(list, { ...DEFAULT_VIEW, limit: 1 })).toMatchObject({ matching: 3 });
+  });
+});
+
+describe("per-tier display cap", () => {
+  it("keeps up to 10 best funds in each tier without changing their ranks", () => {
+    const list = [
+      ...Array.from({ length: 12 }, (_, i) => company(i + 1, 95 - i * 0.1, `T1-${i}`)),
+      ...Array.from({ length: 23 }, (_, i) => company(i + 13, 75 - i * 0.1, `T2-${i}`)),
+      ...Array.from({ length: 11 }, (_, i) => company(i + 36, 45 - i * 0.1, `T3-${i}`)),
+    ];
+    const result = filterCompanies(list, { ...DEFAULT_VIEW, limit: null, perTierLimit: 10 });
+    expect(result.matching).toBe(46);
+    expect(result.shown).toHaveLength(30);
+    expect(result.shown.map((c) => c.rank)).toEqual([
+      ...Array.from({ length: 10 }, (_, i) => i + 1),
+      ...Array.from({ length: 10 }, (_, i) => i + 13),
+      ...Array.from({ length: 10 }, (_, i) => i + 36),
+    ]);
+    expect(filterCompanies(list, { ...DEFAULT_VIEW, perTierLimit: null, limit: null }).shown).toHaveLength(46);
   });
 });
 

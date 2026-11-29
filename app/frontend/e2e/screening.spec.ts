@@ -34,7 +34,7 @@ for (const size of sizes) {
     const before = Number((await count.textContent()) ?? "0");
     expect(before).toBeGreaterThan(0);
 
-    await page.getByLabel("Number of funds shown").selectOption("all");
+    await page.getByLabel("Funds shown per tier").selectOption("all");
     await page.getByLabel("Search a management company").fill("Abenex");
     const abenex = page.getByTestId("ranking-row").filter({ hasText: "Abenex Capital SAS" });
     await expect(abenex).toContainText("90");
@@ -102,7 +102,7 @@ test("food deal: DEMEA banner shows its food holdings with descriptions", async 
   await page.screenshot({ path: "test-results/screening-food-demea-1440x900.png" });
 });
 
-test("bulk selection by tier, all and none", async ({ page }) => {
+test("tier buttons filter visible rows without selecting or greying them", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Company name").fill("Target");
   await page.getByLabel("Sector").selectOption("food_beverage");
@@ -110,16 +110,25 @@ test("bulk selection by tier, all and none", async ({ page }) => {
   await page.getByLabel("Equity ticket sought (€m)").fill("30");
   await page.getByRole("button", { name: "Find buyers" }).click();
   const count = page.getByTestId("selection-bar").locator("span.text-lg");
-  const quick = page.getByRole("group", { name: "Quick selection" });
-  const tier1 = Number((await count.textContent()) ?? "0"); // Tier 1 coché par défaut
-  const tier2Label = (await quick.getByRole("button", { name: /^Tier 2/ }).textContent()) ?? "";
-  const tier2 = Number(tier2Label.match(/\((\d+)\)/)?.[1]);
-  await quick.getByRole("button", { name: /^Tier 2/ }).click();
-  await expect(count).toHaveText(String(tier1 + tier2));
-  await quick.getByRole("button", { name: "None" }).click();
+  const initialShortlist = await count.textContent();
+
+  await page.getByRole("button", { name: "Show Tier 2 only" }).click();
+  const tier2Rows = page.getByTestId("ranking-row");
+  const tier2Count = await tier2Rows.count();
+  expect(tier2Count).toBeGreaterThan(0);
+  expect(tier2Count).toBeLessThanOrEqual(10);
+  await expect(count).toHaveText(initialShortlist ?? ""); // visibility does NOT change selection
+  for (const row of await tier2Rows.all()) {
+    await expect(row.locator("td").nth(3)).toContainText("T2");
+    await expect(row).not.toHaveClass(/opacity-55/);
+  }
+  await page.getByRole("button", { name: "Use visible funds only" }).click();
+  await expect(count).toHaveText(String(tier2Count));
+  await page.getByRole("button", { name: "Show Tier 3 only" }).click();
+  await expect(count).toHaveText(String(tier2Count));
+  await page.getByRole("button", { name: "Clear shortlist" }).click();
   await expect(count).toHaveText("0");
-  await quick.getByRole("button", { name: "All" }).click();
-  await expect(count).not.toHaveText("0");
+  await page.getByRole("button", { name: "Show all tiers" }).click();
 });
 
 test("screening preserves decimal ticket bounds across display and CSV", async ({ page }) => {
@@ -130,7 +139,7 @@ test("screening preserves decimal ticket bounds across display and CSV", async (
   await page.getByLabel("Equity ticket sought (€m)").fill("0.1125");
   await page.getByRole("button", { name: "Find buyers" }).click();
   await expect(page.getByTestId("results")).toBeVisible();
-  await page.getByLabel("Number of funds shown").selectOption("all");
+  await page.getByLabel("Funds shown per tier").selectOption("all");
   await page.getByLabel("Search a management company").fill("Capital Grand Est");
 
   const row = page.getByTestId("ranking-row").filter({ hasText: "Capital Grand Est SAS" });
@@ -146,10 +155,47 @@ test("screening preserves decimal ticket bounds across display and CSV", async (
   await expect(drawer).toBeHidden();
 
   const pendingDownload = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export selection (CSV)" }).click();
+  await page.getByRole("button", { name: "Export CSV" }).click();
   const download = await pendingDownload;
   const csv = await readFile(await download.path(), "utf8");
   expect(csv).toContain("Screening ticket;Ticket source");
   expect(csv.split("\r\n").find((line) => line.startsWith("Capital Grand Est SAS;")))
     .toContain(";€[0.15-4]m;Friedland database;");
+});
+
+
+test("Top 10 per tier limits visible rows while shortlist stays independent", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Company name").fill("Target");
+  await page.getByLabel("Sector").selectOption("food_beverage");
+  await page.getByLabel("Enterprise value (€m)").fill("65");
+  await page.getByLabel("Equity ticket sought (€m)").fill("30");
+  await page.getByRole("button", { name: "Find buyers" }).click();
+  const count = page.getByTestId("selection-bar").locator("span.text-lg");
+  const initiallySelected = await count.textContent();
+  await page.getByRole("button", { name: "Show Tier 2 only" }).click();
+  await page.getByLabel("Funds shown per tier").selectOption("10");
+  const ten = await page.getByTestId("ranking-row").count();
+  expect(ten).toBeGreaterThan(0);
+  expect(ten).toBeLessThanOrEqual(10);
+  await expect(count).toHaveText(initiallySelected ?? "");
+  await page.getByLabel("Funds shown per tier").selectOption("all");
+  const all = await page.getByTestId("ranking-row").count();
+  expect(all).toBeGreaterThanOrEqual(ten);
+  await page.getByLabel("Funds shown per tier").selectOption("10");
+  await page.getByRole("button", { name: "Use visible funds only" }).click();
+  await expect(count).toHaveText(String(ten));
+  await page.getByRole("button", { name: "Add visible funds" }).click();
+  await expect(count).toHaveText(String(ten)); // idempotent action
+});
+
+test("About us replaces investor counts in the navigation", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "About us" })).toBeVisible();
+  await page.getByRole("link", { name: "About us" }).click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.getByRole("heading", { name: "Meet the founders" })).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(6);
+  await page.getByRole("link", { name: "New screening" }).click();
+  await expect(page).toHaveURL(/\/$/);
 });

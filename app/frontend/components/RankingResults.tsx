@@ -96,6 +96,8 @@ export function RankingResults({ data, website = "", sector }: { data: ScoreResp
   const exclusions = exclusionSummary(data.excluded);
   const set = (patch: Partial<ViewOptions>) => setView({ ...view, ...patch });
   const allShownIncluded = shown.length > 0 && shown.every((c) => selection[c.fund_id]?.included);
+  const shownIds = new Set(shown.map((c) => c.fund_id));
+  const selectedOutsideView = chosen.filter((r) => r.origin === "ranked" && !shownIds.has(r.fundId)).length;
 
   const openCompany = data.companies.find((c) => c.fund_id === open);
   const openExcluded = data.excluded_companies.find((e) => e.fund_id === open);
@@ -137,49 +139,51 @@ export function RankingResults({ data, website = "", sector }: { data: ScoreResp
         ))}
       </dl>
 
-      {/* Selection bar for the PowerPoint */}
+      {/* PowerPoint selection is deliberately separate from tier visibility. */}
       <div
         data-testid="selection-bar"
-        className="on-dark sticky top-0 z-20 flex flex-wrap items-center gap-3 bg-[var(--navy)] px-5 py-3 text-sm text-white"
+        className="on-dark sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4 bg-[var(--navy)] px-5 py-3 text-sm text-white"
       >
-        <span aria-live="polite">
-          <span className="text-lg font-semibold tabular-nums">{chosen.length}</span> funds selected for the PowerPoint
-          {added > 0 && <span className="text-white/75"> · incl. {added} added manually</span>}
+        <div aria-live="polite">
+          <span className="text-lg font-semibold tabular-nums">{chosen.length}</span> funds in shortlist
+          {added > 0 && <span className="text-white/75"> · {added} added manually</span>}
           {starred > 0 && <span className="text-white/90"> · ★ {starred} expressed interest</span>}
-        </span>
-        <div role="group" aria-label="Quick selection" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-          <span className="text-white/70">Tick:</span>
-          {([1, 2, 3] as Tier[]).map((t) => {
-            const ids = data.companies.filter((c) => tierOf(c.score) === t).map((c) => c.fund_id);
-            const all = ids.length > 0 && ids.every((id) => selection[id]?.included);
-            return (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={all}
-                disabled={ids.length === 0}
-                onClick={() => setSelection(setIncluded(selection, ids, !all))}
-                className={`link-cta !text-white disabled:opacity-40 ${all ? "" : "opacity-70"}`}
-                title={all ? `Untick the ${ids.length} Tier ${t} funds` : `Tick the ${ids.length} Tier ${t} funds`}
-              >
-                {all ? "✓ " : ""}Tier {t} ({ids.length})
-              </button>
-            );
-          })}
-          <button type="button" onClick={() => setSelection(setIncluded(selection, data.companies.map((c) => c.fund_id), true))} className="link-cta !text-white">
-            All
+          {selectedOutsideView > 0 && (
+            <p className="mt-0.5 text-xs text-white/70">{selectedOutsideView} selected fund(s) outside the current view</p>
+          )}
+        </div>
+        <div role="group" aria-label="Shortlist actions" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <button
+            type="button"
+            aria-label="Use visible funds only"
+            title="Replace the shortlist with precisely the funds shown in the table"
+            disabled={shown.length === 0}
+            onClick={() => setSelection((previous) => {
+              const allIds = [...data.companies, ...data.excluded_companies].map((c) => c.fund_id);
+              return setIncluded(setIncluded(previous, allIds, false), shown.map((c) => c.fund_id), true);
+            })}
+            className="link-cta !text-white disabled:opacity-40"
+          >
+            Use visible
           </button>
           <button
             type="button"
-            onClick={() => setSelection(setIncluded(selection, [...data.companies, ...data.excluded_companies].map((c) => c.fund_id), false))}
-            className="link-cta !text-white"
+            aria-label="Add visible funds"
+            title="Add the shown funds to the shortlist without removing earlier choices"
+            disabled={shown.length === 0}
+            onClick={() => setSelection((previous) => setIncluded(previous, shown.map((c) => c.fund_id), true))}
+            className="link-cta !text-white disabled:opacity-40"
           >
-            None
+            Add visible
           </button>
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-5">
-          <button type="button" onClick={() => setSelection(initialSelection(data))} className="link-cta !text-white">
-            Reset (Tier 1)
+          <button
+            type="button"
+            aria-label="Clear shortlist"
+            disabled={chosen.length === 0}
+            onClick={() => setSelection((previous) => setIncluded(previous, [...data.companies, ...data.excluded_companies].map((c) => c.fund_id), false))}
+            className="link-cta !text-white disabled:opacity-40"
+          >
+            Clear
           </button>
           <button
             type="button"
@@ -187,7 +191,7 @@ export function RankingResults({ data, website = "", sector }: { data: ScoreResp
             onClick={() => download(`selection-${data.company_name.replace(/[^\p{L}\p{N}]+/gu, "-")}.csv`, selectionCsv(chosen))}
             className="btn-primary bracket !py-2.5"
           >
-            Export selection (CSV)
+            Export CSV
           </button>
         </div>
       </div>
@@ -209,21 +213,40 @@ export function RankingResults({ data, website = "", sector }: { data: ScoreResp
               onChange={(e) => set({ search: e.target.value })}
               className={`${control} w-full sm:w-56`}
             />
-            <select aria-label="Tiers shown" value={view.minTier} onChange={(e) => set({ minTier: Number(e.target.value) as Tier })} className={control}>
-              <option value={3}>All tiers</option>
-              <option value={2}>Tiers 1 and 2</option>
-              <option value={1}>Tier 1 only</option>
-            </select>
+            <div role="group" aria-label="Show tiers" className="flex flex-wrap items-center gap-1 text-sm">
+              <span className="mr-1 text-xs text-[var(--muted)]">Show:</span>
+              <button
+                type="button"
+                aria-label="Show all tiers"
+                aria-pressed={view.selectedTier === null}
+                onClick={() => set({ selectedTier: null })}
+                className={`border px-2.5 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--focus)] ${view.selectedTier === null ? "border-[var(--accent)] bg-[var(--accent)] text-white" : "border-[var(--border-strong)] text-[var(--foreground)] hover:bg-[var(--surface-2)]"}`}
+              >
+                All tiers
+              </button>
+              {([1, 2, 3] as Tier[]).map((tier) => (
+                <button
+                  key={tier}
+                  type="button"
+                  aria-label={`Show Tier ${tier} only`}
+                  aria-pressed={view.selectedTier === tier}
+                  onClick={() => set({ selectedTier: tier })}
+                  className={`border px-2.5 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--focus)] ${view.selectedTier === tier ? "border-[var(--accent)] bg-[var(--accent)] text-white" : "border-[var(--border-strong)] text-[var(--foreground)] hover:bg-[var(--surface-2)]"}`}
+                >
+                  Tier {tier} <span className="text-xs opacity-70">({tierCounts[tier - 1]})</span>
+                </button>
+              ))}
+            </div>
             <select
-              aria-label="Number of funds shown"
-              value={view.limit ?? "all"}
-              onChange={(e) => set({ limit: e.target.value === "all" ? null : Number(e.target.value) })}
+              aria-label="Funds shown per tier"
+              value={view.perTierLimit ?? "all"}
+              onChange={(e) => set({ perTierLimit: e.target.value === "all" ? null : Number(e.target.value) })}
               className={control}
             >
-              <option value={10}>Top 10</option>
-              <option value={25}>Top 25</option>
-              <option value={50}>Top 50</option>
-              <option value="all">All</option>
+              <option value={5}>Top 5 per tier</option>
+              <option value={10}>Top 10 per tier</option>
+              <option value={20}>Top 20 per tier</option>
+              <option value="all">All per tier</option>
             </select>
             <label className="flex items-center gap-1.5 text-[var(--muted)]">
               <input type="checkbox" checked={view.hideLowConfidence} onChange={(e) => set({ hideLowConfidence: e.target.checked })} className="accent-[var(--accent)]" />
@@ -266,7 +289,7 @@ export function RankingResults({ data, website = "", sector }: { data: ScoreResp
                       key={c.fund_id}
                       data-testid="ranking-row"
                       onClick={() => setOpen(c.fund_id)}
-                      className={`cursor-pointer border-t border-[var(--border)] align-middle hover:bg-[var(--accent-soft)] ${i % 2 ? "bg-[#fafbfd]" : "bg-white"} ${choice.included ? "" : "opacity-55"}`}
+                      className={`cursor-pointer border-t border-[var(--border)] align-middle hover:bg-[var(--accent-soft)] ${i % 2 ? "bg-[#fafbfd]" : "bg-white"}`}
                     >
                       <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
                         <input

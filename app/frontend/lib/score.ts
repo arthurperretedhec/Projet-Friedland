@@ -344,9 +344,11 @@ export type ViewOptions = {
   minTier: Tier; // 3 = tous, 2 = tiers 1 et 2, 1 = tier 1 seul
   hideLowConfidence: boolean;
   limit: number | null; // null = tous
+  perTierLimit: number | null; // null = all funds within each tier
+  selectedTier: Tier | null; // null = show every tier; selecting a tier filters rows only
 };
 
-export const DEFAULT_VIEW: ViewOptions = { search: "", minTier: 3, hideLowConfidence: false, limit: 25 };
+export const DEFAULT_VIEW: ViewOptions = { search: "", minTier: 3, hideLowConfidence: false, limit: null, perTierLimit: 10, selectedTier: null };
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
@@ -359,10 +361,20 @@ export function filterCompanies(
   const matching = companies.filter(
     (c) =>
       tierOf(c.score) <= view.minTier &&
+      (view.selectedTier === null || tierOf(c.score) === view.selectedTier) &&
       !(view.hideLowConfidence && c.confidence.level === "low") &&
       (query === "" || fold(`${c.management_company ?? ""} ${c.best_strategy_name ?? ""}`).includes(query)),
   );
-  return { shown: view.limit === null ? matching : matching.slice(0, view.limit), matching: matching.length };
+  // Cap each tier independently: a 23-fund Tier 2 no longer crowds out Tier 3.
+  const seen: Record<Tier, number> = { 1: 0, 2: 0, 3: 0 };
+  const perTier = view.perTierLimit === null
+    ? matching
+    : matching.filter((c) => {
+      const tier = tierOf(c.score);
+      seen[tier] += 1;
+      return seen[tier] <= view.perTierLimit!;
+    });
+  return { shown: view.limit === null ? perTier : perTier.slice(0, view.limit), matching: matching.length };
 }
 
 /** Raisons d'exclusion regroupées par critère (« Type d'opération : 39 »), de la plus fréquente à la moins. */

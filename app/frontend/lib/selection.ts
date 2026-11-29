@@ -10,6 +10,7 @@ import {
   type Investment,
   type RankedCompany,
   type ScoreResponse,
+  type Tier,
   tierOf,
 } from "./score";
 
@@ -36,6 +37,21 @@ export function setIncluded(selection: Selection, fundIds: string[], included: b
   const next = { ...selection };
   for (const id of fundIds) next[id] = { ...(next[id] ?? { starred: false }), included };
   return next;
+}
+
+/** Top N funds of a given tier, in the engine's rank order (not alphabetically). */
+export function topFundIdsInTier(companies: RankedCompany[], tier: Tier, count = 10): string[] {
+  return companies
+    .filter((c) => tierOf(c.score) === tier)
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, count)
+    .map((c) => c.fund_id);
+}
+
+/** Replace one tier's selection with its Top N; other tiers and manual additions are untouched. */
+export function selectTopInTier(selection: Selection, companies: RankedCompany[], tier: Tier, count = 10): Selection {
+  const allInTier = companies.filter((c) => tierOf(c.score) === tier).map((c) => c.fund_id);
+  return setIncluded(setIncluded(selection, allInTier, false), topFundIdsInTier(companies, tier, count), true);
 }
 
 /** Une ligne du futur bandeau PowerPoint, que le fonds vienne du classement ou d'un ajout manuel. */

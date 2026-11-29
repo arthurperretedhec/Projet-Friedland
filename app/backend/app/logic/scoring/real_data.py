@@ -160,10 +160,14 @@ def ticket_for_strategy(
     wanted = _norm(name)
     exact = [t for t in candidates if t.label and _norm(t.label) == wanted]
     # Label approché (comme choose_ticket de l'affichage) : l'un contient l'autre.
+    # Label approché : l'un contient l'autre, sans être identique (l'identique est l'étape 2).
     approx = [
         t
         for t in candidates
-        if t.label and wanted and (_norm(t.label) in wanted or wanted in _norm(t.label))
+        if t.label
+        and wanted
+        and _norm(t.label) != wanted
+        and (_norm(t.label) in wanted or wanted in _norm(t.label))
     ]
     general = [t for t in candidates if not t.label]
     # Label approché ambigu (plusieurs labels conviennent) : on ne choisit pas (décision d'Arthur,
@@ -273,10 +277,19 @@ def _ticket_explanation(criterion_id: str, status: str, ticket: float, choice: T
         bound, factor = choice.max_eur_m, TICKET_MAX_TOLERANCE
         verb = "≤" if status == "pass" else "above"
         what = "published maximum"
+    widened = _times(bound, factor)
+    shown_ticket, shown_widened = _fmt(ticket), _fmt(widened)
+    if shown_ticket == shown_widened and ticket != widened:
+        # Ex. ticket 25,001 contre borne 25 : afficher 3 décimales, sinon « 25 above 25 ».
+        shown_ticket, shown_widened = _fmt3(ticket), _fmt3(widened)
     return (
-        f"Ticket of €{_fmt(ticket)}m {verb} {what} €{_fmt(bound)}m × {factor:g} = "
-        f"€{_fmt(_times(bound, factor))}m (tolerance); source: {choice.source_text()}."
+        f"Ticket of €{shown_ticket}m {verb} {what} €{_fmt(bound)}m × {factor:g} = "
+        f"€{shown_widened}m (tolerance); source: {choice.source_text()}."
     )
+
+
+def _fmt3(value: float) -> str:
+    return f"{value:.3f}".rstrip("0").rstrip(".")
 
 
 def annotate_ticket_sources(

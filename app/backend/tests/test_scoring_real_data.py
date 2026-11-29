@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.data.fund_tickets import load_fund_tickets
 from app.data.investors import load_investors
 from app.logic.scoring import Operation, load_config, score_operation
 from app.logic.scoring.config import SCORING_CONFIG_V1
@@ -85,9 +86,12 @@ def test_every_value_of_the_base_has_a_translation(data):
     assert unclassified_values(data) == {"deal_types": set(), "stake": set(), "sectors": set()}
 
 
+@pytest.mark.parametrize("with_workbook", [False, True], ids=["base-only", "with-workbook"])
 @pytest.mark.parametrize("operation", [LBO_SMALL, BUILDUP_MID], ids=["lbo-small", "buildup-mid"])
-def test_both_example_operations_score_every_fund(data, operation):
-    result = score_operation_on_base(operation, data)
+def test_both_example_operations_score_every_fund(data, operation, with_workbook):
+    # 2026-11-29 : aussi avec le classeur des tickets (chemin de l'application).
+    tickets = load_fund_tickets() if with_workbook else {}
+    result = score_operation_on_base(operation, data, tickets=tickets)
     assert len(result.ranked) + len(result.excluded) == 153
     assert all(0 <= r.score <= 100 for r in result.ranked)
     assert all(r.score == 0 and r.exclusion_reasons for r in result.excluded)
@@ -96,7 +100,10 @@ def test_both_example_operations_score_every_fund(data, operation):
     # (2026-11-29 : score_operation_on_base annote les explications des tickets comme la route ;
     # on annote donc aussi ce second calcul pour comparer le même chemin.)
     again = annotate_ticket_sources(
-        score_operation(operation, list(reversed(funds_from_base(data)))), operation, data, {}
+        score_operation(operation, list(reversed(funds_from_base(data, tickets)))),
+        operation,
+        data,
+        tickets,
     )
     assert again.model_dump() == result.model_dump()
 

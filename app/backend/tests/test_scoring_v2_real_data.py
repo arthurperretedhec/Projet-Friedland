@@ -220,3 +220,16 @@ def test_v1_confidence_counts_a_missing_ev_bound(data):
     assert result.confidence.level == "medium"
     for r in score_operation_on_base(LBO_SMALL, data, config_v1).ranked:
         assert r.confidence.criteria_total - r.confidence.criteria_known == len(r.missing_data)
+
+
+def test_confidence_spread_snapshot_buildup(data):
+    # Instantané (sortie du moteur), build-up mid cap, base complète (153) avec le classeur des
+    # tickets : 37 classées, 116 exclues ; élevé 24, moyen 10, faible 3 (scoring.md).
+    result = score_operation_on_base(BUILDUP_MID, data, tickets=load_fund_tickets())
+    levels = [r.confidence.level for r in result.ranked]
+    assert (len(result.ranked), len(result.excluded)) == (37, 116), DATA_CHANGED
+    assert (levels.count("high"), levels.count("medium"), levels.count("low")) == (
+        24,
+        10,
+        3,
+    ), DATA_CHANGED

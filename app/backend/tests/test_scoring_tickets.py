@@ -271,7 +271,18 @@ def test_tier1_differs_between_a_25m_and_an_80m_ticket(client):
     assert moved <= at_25, DATA_CHANGED
     assert not moved & at_80, DATA_CHANGED
     assert at_80 < at_25
+    # Instantané (sortie du moteur, pas un calcul à la main) : 9 sociétés en Tier 1 à 25 M€, 5 à 80.
     assert (len(at_25), len(at_80)) == (9, 5), DATA_CHANGED
+    # À 80 M€, ces 4 stratégies sont exclues par leur ticket maximum (E3).
+    body_80, _ = tier1(client, 200, 80)
+    for sid in (
+        "str-ext-arlane-smallcap",
+        "str-ext-if-pme",
+        "str-ext-mbo-buyout",
+        "str-ext-pleiade-longterm",
+    ):
+        excluded = next(e for e in body_80["excluded"] if e["strategy_id"] == sid)
+        assert any(r.startswith("Maximum ticket") for r in excluded["exclusion_reasons"]), sid
 
 
 def test_route_shows_the_published_maximum_in_the_exclusion_reason(client):
@@ -350,13 +361,20 @@ def test_base_wins_even_when_the_workbook_differs(data, tickets):
     assert (choice.min_eur_m, choice.max_eur_m, choice.source) == (25, 40, "base"), DATA_CHANGED
 
 
-def test_one_base_bound_is_not_completed_from_the_workbook(data, tickets):
-    # str-amethis-europe : strategies.csv minimum 10, maximum vide -> source base ; le maximum
-    # reste une donnée manquante. Borne donnée au moteur : 0,75 x 10 = 7,5.
-    fund = fund_from_strategy(data, "str-amethis-europe", tickets)
-    assert (fund.ticket_min_eur_m, fund.ticket_max_eur_m) == (7.5, None), DATA_CHANGED
-    result = scored(data, tickets, "str-amethis-europe", operation(25))
-    assert criterion(result, "E3").status == "missing"
+def test_one_base_bound_is_not_completed_from_the_workbook(data):
+    # str-amethis-europe (strategies.csv ligne 14) : minimum 10, maximum vide. Le vrai classeur a
+    # aussi 10-(vide) et ne permet pas de détecter le défaut ; on utilise donc un classeur FICTIF
+    # (synthétique) qui publie 10-50 au même label : la base doit rester la source, et le maximum
+    # une donnée manquante (jamais complété par le classeur).
+    fake = {"fund-010": (FundTicket("Amethis Small Caps Europe", 10, 50, "base", "", False),)}
+    choice = ticket_for_strategy(data, "str-amethis-europe", fake)
+    assert (choice.min_eur_m, choice.max_eur_m, choice.source) == (10, None, "base")
+    fund = fund_from_strategy(data, "str-amethis-europe", fake)
+    assert (fund.ticket_min_eur_m, fund.ticket_max_eur_m) == (7.5, None)  # 0,75 x 10
+    result = annotate_ticket_sources(
+        score_operation(operation(80), [fund]), operation(80), data, fake
+    )
+    assert criterion((result.ranked or result.excluded)[0], "E3").status == "missing"
 
 
 def test_tolerance_also_applies_to_base_tickets(data, tickets):
@@ -399,9 +417,44 @@ def test_sc5_abenex_score_and_confidence_with_the_workbook(data, tickets):
     op = operation(15, sector="industrials")
     result = scored(data, tickets, "str-abenex-industries-90", op)
     assert (result.score, result.confidence.level) == (90, "high"), DATA_CHANGED
+    assert criterion(result, "E2").explanation == (
+        "Ticket of €15m ≥ published minimum €5m × 0.75 = €3.75m (tolerance); "
+        "source: Friedland base (strategies.csv)."
+    ), DATA_CHANGED
 
 
 def test_sc8_aldebaran_unchanged_with_the_workbook(data, tickets):
     # SC8 : str-aldebaran-transform, base 10 à 50 -> 7,5 à 62,5, ticket 15 dedans ; 77,5 points.
     op = operation(15, sector="industrials")
     assert scored(data, tickets, "str-aldebaran-transform", op).score == 77.5, DATA_CHANGED
+
+
+def test_ticket_and_bound_are_not_shown_equal_when_they_differ(data, tickets):
+    # ARLANE 5-20 -> maximum élargi 25 ; un ticket de 25,001 échoue (25,001 > 25). Avec 2
+    # décimales, on lirait « €25m above … = €25m » : on passe à 3 décimales.
+    result = scored(data, tickets, "str-ext-arlane-smallcap", operation(25.001))
+    assert criterion(result, "E3").explanation.startswith(
+        "Ticket of €25.001m above published maximum €20m × 1.25 = €25m (tolerance)"
+    )
+
+
+def test_screen_counts_through_the_route(client):
+    # Instantané (sortie du moteur) de l'ÉCRAN : la route retire les 8 stratégies de
+    # screening_exclusions.csv (Simon) -> 145 stratégies. LBO type (industrie, VE 40, ticket 15).
+    body = client.post(
+        "/api/score",
+        json={
+            "deal_type": "primary_lbo",
+            "sector": "industrials",
+            "stake_sought": "majority",
+            "enterprise_value_eur_m": 40,
+            "equity_ticket_eur_m": 15,
+            "analysis_date": "2026-11-25",
+        },
+    ).json()
+    assert body["counts"] == {
+        "strategies_total": 145,
+        "strategies_ranked": 75,
+        "strategies_excluded": 70,
+        "companies_ranked": 67,
+    }, DATA_CHANGED

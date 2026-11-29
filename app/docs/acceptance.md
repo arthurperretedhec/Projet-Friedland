@@ -115,9 +115,11 @@ then `strategy_id`. Confidence: missing data over the 9 active criteria (elimina
 
 Rule (scoring.md, "Tickets (E2, E3)"): `strategies.csv`, else the workbook ticket with the same (or
 approximate) label, else the company's general ticket, else missing; tolerance 0.75 × min to 1.25 × max.
-Values through the application (route `POST /api/score`, or `score_operation_on_base` with the
-workbook, which follows the same path). The tolerance also applies when the workbook is not given
-(base tickets only); the SC values above that cite base-only tests are marked as such.
+Values with the workbook. "Full base" = the 153 strategies (`score_operation_on_base` with
+`tickets`, same ticket path as the route); "screen" = the route `POST /api/score`, which also leaves
+out the 8 strategies of `screening_exclusions.csv` (145 strategies). The tolerance also applies when
+the workbook is not given; in the v2 table above, SC5 and SC8 are verified on the base only (their
+tickets come from `strategies.csv`, so the workbook does not change them; see SC5 and SC8 below).
 
 | Id | Case | Before (2026-11-25) | Hand working (2026-11-29) | After | Test | Status |
 |---|---|---|---|---|---|---|
@@ -125,8 +127,9 @@ workbook, which follows the same path). The tolerance also applies when the work
 | SC6 | Argos Mid-Market, build-up mid | 100, confidence 7/9 medium (2 tickets missing) | `fund_tickets.csv` line 24 "Argos Mid-Market" 30–100 (same label) → 22.5–125 ∋ 40 → E2 and E3 pass | **100, confidence 9/9 high** | `test_sc6_argos_now_has_a_ticket_and_high_confidence`, `test_sc6_v2_argos_midmarket_for_buildup_mid_is_100` | passing |
 | SC7 | Antin Flagship, LBO small | excluded (E1, E2: "below the fund minimum (€400m)") | base minimum 400 → 0.75 × 400 = 300 > 15 | still excluded; E2 reason now "below published minimum €400m × 0.75 = €300m (tolerance); source: Friedland base" | `test_exclusion_below_the_published_minimum_is_rewritten` | passing |
 | SC8 | Aldebaran Transform, LBO small | 77.5 | base 10–50 → 7.5–62.5 ∋ 15 | 77.5 (unchanged) | `test_sc8_aldebaran_unchanged_with_the_workbook` | passing |
-| SC9 | Common test case, F&B primary LBO, majority: VE 60 / ticket 25 vs VE 200 / ticket 80 | Tier 1 (≥ 80) at 25: 9 companies (before the workbook, all 9 had their tickets missing) | at 80: ARLANE 5–20 (1.25 × 20 = 25), I&F PME 3–20 (25), MBO+ Buyout 10–45 (56.25), Pleiade 8–25 (31.25) all < 80 → excluded by E3; each of these 4 scores 20 + 25 + 15 + 10 + 10 = 80 at €25m (sector 40 × 0.5, BUYOUT, CONTROL_POSSIBLE, France, transmission) | Tier 1: **9 at €25m, 5 at €80m** | `test_tier1_differs_between_a_25m_and_an_80m_ticket` | passing |
+| SC9 | Common test case, F&B primary LBO, majority: VE 60 / ticket 25 vs VE 200 / ticket 80 | Tier 1 (≥ 80) at 25: 9 companies (before the workbook, 8 of the 9 had both tickets missing; Amethis Europe had only a base minimum of 10) | at 80: ARLANE 5–20 (1.25 × 20 = 25), I&F PME 3–20 (25), MBO+ Buyout 10–45 (56.25), Pleiade 8–25 (31.25) all < 80 → excluded by E3; each of these 4 scores 20 + 25 + 15 + 10 + 10 = 80 at €25m (sector 40 × 0.5, BUYOUT, CONTROL_POSSIBLE, France, transmission) | Tier 1: **9 at €25m, 5 at €80m** (same on the screen and on the full base) | `test_tier1_differs_between_a_25m_and_an_80m_ticket` | passing |
 | SC10 | Sodero Capital Développement, growth minority, ticket 80 | – | line 102: 0.5–10 → 1.25 × 10 = 12.5 < 80 → E3 fails | excluded; reason shows "published maximum €10m", not "€12.5m" | `test_exclusion_reason_shows_the_published_maximum_not_the_widened_one` | passing |
+| SC11 | Confidence spread, LBO small (industrials, VE 40, ticket 15), with the workbook | main: full base 13 / 77 / 5 (95 ranked); screen 13 / 74 / 4 (91 ranked) | engine output (regression snapshot, not hand-worked) | full base **46 / 29 / 4** (79 ranked, 74 excluded); screen **46 / 26 / 3** (75 ranked of 145) | `test_confidence_spread_snapshot`, `test_screen_counts_through_the_route` | passing |
 
 ## Edge cases and errors
 

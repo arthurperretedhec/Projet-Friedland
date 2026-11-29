@@ -68,11 +68,14 @@ la société n'a de tickets que pour d'autres stratégies (dont Sodero Transmiss
 Equity) et 23 dont la société n'a aucun ticket.
 
 **Effet sur le cas test commun** (LBO primaire, agroalimentaire, majoritaire) : Tier 1 (≥ 80) à
-VE 60 / ticket 25 : 9 sociétés ; à VE 200 / ticket 80 : 5. ARLANE (max 20), I&F PME (20), MBO+
+VE 60 / ticket 25 : 9 sociétés ; à VE 200 / ticket 80 : 5 (identique à l'écran et sur la base
+complète : aucune des sociétés concernées n'est dans `screening_exclusions.csv`). ARLANE (max 20), I&F PME (20), MBO+
 Buyout (45) et Pleiade (25) sortent à 80 M€ (1,25 × max < 80).
 
 `score_operation_on_base(operation, data, config, tickets)` suit le même chemin que la route
-(tolérance, puis explications annotées) ; sans `tickets`, seule la base sert aux tickets.
+**pour les tickets** (tolérance, puis explications annotées) ; sans `tickets`, seule la base sert
+aux tickets. Différence : la route retire en plus les 8 stratégies de `screening_exclusions.csv`
+(145 stratégies à l'écran, 153 dans la base complète).
 
 **Écart d'affichage connu** (non corrigé, `app/api/score.py`, Alexandre) : la colonne ticket de
 l'interface utilise `choose_ticket`, qui retombe sur le **premier** ticket de la société quand la
@@ -147,14 +150,18 @@ minimum ou maximum non publié compte) ; `level` ; `missing_data` = la même lis
 `FundResult.missing_data` (le niveau se calcule sur sa longueur ; en v1, une borne de VE absente y
 compte aussi), recopiée volontairement pour que l'indice se lise seul dans l'interface.
 
-| Niveau | Règle (config.py) | LBO d'exemple, avec le classeur des tickets (79 stratégies) | Build-up d'exemple (37) |
-|---|---|---|---|
-| élevé | 0 ou 1 donnée manquante (`confidence_high_max_missing` = 1) | 46 | 24 |
-| moyen | 2 ou 3 (`confidence_medium_max_missing` = 3) | 29 | 10 |
-| faible | 4 ou plus | 4 | 3 |
+Stratégies classées, avec le classeur des tickets. **Base complète** = les 153 stratégies
+(`score_operation_on_base`) ; **écran** = la route `POST /api/score`, qui retire aussi les 8
+stratégies de `screening_exclusions.csv` (Simon), soit 145 stratégies.
 
-(Avant le classeur des tickets, 2026-11-25 : 13 / 77 / 5 pour le LBO et 10 / 28 / 3 pour le
-build-up : les tickets manquaient pour presque tous les fonds.)
+| Niveau | Règle (config.py) | LBO d'exemple : base complète (79 classées) | LBO : écran (75 classées) | Build-up : base complète (37) | Build-up : écran (35) |
+|---|---|---|---|---|---|
+| élevé | 0 ou 1 donnée manquante (`confidence_high_max_missing` = 1) | 46 | 46 | 24 | 24 |
+| moyen | 2 ou 3 (`confidence_medium_max_missing` = 3) | 29 | 26 | 10 | 9 |
+| faible | 4 ou plus | 4 | 3 | 3 | 2 |
+
+(Avant le classeur des tickets, sur `main` le 2026-11-29 : LBO 13 / 77 / 5 sur la base complète,
+13 / 74 / 4 à l'écran ; les tickets manquaient pour presque tous les fonds.)
 
 Décision d'Arthur (2026-11-25) : compter aussi les critères éliminatoires. Effet : un fonds dont les
 deux tickets ne sont pas publiés est au mieux « moyen » (par exemple Argos Mid-Market : 100 points,

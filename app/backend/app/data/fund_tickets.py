@@ -5,7 +5,11 @@ ticket ; une société peut en avoir plusieurs (une par stratégie, `label` = no
 stratégie, vide = ticket général). `source_type` : `base` (base Friedland, lien), `internal`
 (intelligence interne : les dossiers clients cités dans le classeur ne sont PAS recopiés),
 `web` (recherche web, lien). `to_confirm` = source tierce à confirmer.
-Affichage seul : le moteur de score garde les tickets de strategies.csv.
+Utilisé par l'affichage ET par le moteur de score (critères E2/E3, depuis le 2026-11-29) :
+app/logic/scoring/real_data.py prend strategies.csv si rempli, sinon le ticket au même label,
+sinon le ticket général de la société ; jamais le ticket d'une autre stratégie (voir
+app/docs/scoring.md, « Tickets »). Attention : `choose_ticket` (affichage) retombe sur le
+premier ticket de la société, ce que le moteur ne fait pas.
 """
 
 from __future__ import annotations

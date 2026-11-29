@@ -14,6 +14,7 @@ from app.data.investors import load_investors
 from app.logic.scoring import Operation, load_config, score_operation
 from app.logic.scoring.config import SCORING_CONFIG_V1
 from app.logic.scoring.real_data import (
+    annotate_ticket_sources,
     best_strategy_per_management_company,
     deal_types_from_tags,
     fund_from_strategy,
@@ -92,7 +93,11 @@ def test_both_example_operations_score_every_fund(data, operation):
     assert all(r.score == 0 and r.exclusion_reasons for r in result.excluded)
     assert [r.rank for r in result.ranked] == list(range(1, len(result.ranked) + 1))
     # Même résultat si l'on recalcule, ou si l'on donne les fonds dans l'autre ordre.
-    again = score_operation(operation, list(reversed(funds_from_base(data))))
+    # (2026-11-29 : score_operation_on_base annote les explications des tickets comme la route ;
+    # on annote donc aussi ce second calcul pour comparer le même chemin.)
+    again = annotate_ticket_sources(
+        score_operation(operation, list(reversed(funds_from_base(data)))), operation, data, {}
+    )
     assert again.model_dump() == result.model_dump()
 
 

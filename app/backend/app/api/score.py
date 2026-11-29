@@ -30,7 +30,12 @@ from app.data.portfolio_extended import (
 from app.data.screening_exclusions import load_screening_exclusions
 from app.logic.reference import DATA_SECTORS, DEAL_TYPES, GENERALIST_SECTOR, SECTORS
 from app.logic.scoring import Fund, Operation, score_operation
-from app.logic.scoring.real_data import CompanyResult, funds_from_base, rank_management_companies
+from app.logic.scoring.real_data import (
+    CompanyResult,
+    annotate_ticket_sources,
+    funds_from_base,
+    rank_management_companies,
+)
 
 router = APIRouter(prefix="/api")
 
@@ -63,7 +68,7 @@ def build_scoring_base(
     excluded_fund_ids = load_screening_exclusions()
     active_funds = [
         fund
-        for fund in funds_from_base(data)
+        for fund in funds_from_base(data, load_fund_tickets())
         if data.strategies[fund.strategy_id]["fund_id"] not in excluded_fund_ids
     ]
     return ScoringBase(
@@ -315,6 +320,7 @@ def score(payload: ScoreRequest, request: Request) -> ScoreResponse:
         analysis_date=payload.analysis_date or date.today(),
     )
     result = score_operation(operation, base.funds)
+    result = annotate_ticket_sources(result, operation, base.data, base.tickets)
     companies = rank_management_companies(base.data, result)
     excluded = [
         ExcludedStrategy(

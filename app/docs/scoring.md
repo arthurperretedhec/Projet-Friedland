@@ -19,6 +19,69 @@ colonnes remplies.
 
 ### Critères éliminatoires : inchangés (E1 à E4)
 
+#### Tickets (E2, E3) : base, puis classeur des tickets (depuis le 2026-11-29)
+
+Règle validée par Arthur le 2026-11-29 (`app/logic/scoring/real_data.py`, `ticket_for_strategy`).
+Source du ticket d'une stratégie, dans cet ordre :
+
+1. **`strategies.csv`** si une borne est remplie (`equity_ticket_min_eur_m` / `_max_eur_m`) ;
+2. sinon le ticket du **classeur** `data/fund_tickets.csv` (onglet « Tickets » d'Alexandre) de la
+   même société (`fund_id`) dont le `label` correspond au nom de la stratégie : **label identique**
+   (majuscules et espaces ignorés), sinon **label approché** (l'un contient l'autre, comme
+   `choose_ticket`). Correspondances approchées aujourd'hui : « PAI Mid-Market » pour « PAI
+   Mid-Market Fund », « RAISE Invest » pour « RAISE Invest - Evergreen Growth Equity », « RAISE
+   Impact » pour « RAISE Impact - Sustainable Small / Midcap ». **Label approché ambigu** (plusieurs
+   labels de la société contiennent le nom, ou y sont contenus) : on ne choisit pas (décision
+   d'Arthur, 2026-11-29) et on passe à l'étape 3 ; aucun cas aujourd'hui ;
+3. sinon le **ticket général** de la société (ligne au `label` vide) ;
+4. sinon **donnée manquante**, comme avant. Le ticket d'une **autre** stratégie de la société n'est
+   jamais appliqué (par exemple « Sodero - Capital Développement » 0,5–10 n'est pas appliqué à
+   « Sodero - Capital Transmission »).
+
+**Tolérance** : les tickets publiés sont indicatifs ; le fonds passe si
+**0,75 × minimum publié ≤ ticket ≤ 1,25 × maximum publié** (toutes sources, base comprise). Les
+bornes élargies sont données au moteur ; `annotate_ticket_sources` réécrit ensuite les
+explications E2 / E3 et les raisons d'exclusion avec la **borne publiée**, la tolérance et la
+**source**, par exemple :
+
+- « Ticket of €25m ≤ published maximum €20m × 1.25 = €25m (tolerance); source: tickets workbook,
+  general ticket of ARLANE. »
+- « Maximum ticket: Ticket of €80m above published maximum €10m × 1.25 = €12.5m (tolerance);
+  source: tickets workbook, ticket labelled "Sodero - Capital Développement". »
+
+Sources affichées : `Friedland base (strategies.csv)` ; `tickets workbook, ticket labelled "…"` ;
+`… (approximate match with "…")` ; `tickets workbook, general ticket of <société>`. Un ticket
+`to_confirm = yes` (source tierce) est utilisé, avec l'alerte « Ticket size: third-party source to
+confirm (<lien>). » : **4 tickets à confirmer, dont 3 utilisés** (Butler, Elaïs, Yotta pour ses 2
+stratégies) ; celui d'EPF Partners (`fund-045`) n'est rattaché à aucune stratégie de la base.
+
+**Une seule borne dans la base** : la règle 1 garde `strategies.csv` dès qu'une borne y est
+remplie ; l'autre borne reste une donnée manquante et n'est **pas** complétée par le classeur.
+Exemple : Amethis Africa, base 25–40, classeur 25–(vide) : la base est utilisée (25–40), alors
+que la colonne ticket de l'écran affiche 25–(vide). Les deux fichiers sont à aligner par leur
+responsable. Les bornes élargies sont calculées en décimal (0,75 × 0,15 = 0,1125 exactement), et
+les montants inférieurs à 1 M€ sont affichés avec 3 décimales (0,225 et non 0,22).
+
+**Couverture** (153 stratégies) : 31 depuis la base, 22 au label identique, 3 au label approché,
+51 au ticket général : **107 stratégies avec un ticket** (31 avant). Restent sans ticket : 23 dont
+la société n'a de tickets que pour d'autres stratégies (dont Sodero Transmission, CAPZA Flex
+Equity) et 23 dont la société n'a aucun ticket.
+
+**Effet sur le cas test commun** (LBO primaire, agroalimentaire, majoritaire) : Tier 1 (≥ 80) à
+VE 60 / ticket 25 : 9 sociétés ; à VE 200 / ticket 80 : 5 (identique à l'écran et sur la base
+complète : aucune des sociétés concernées n'est dans `screening_exclusions.csv`). ARLANE (max 20), I&F PME (20), MBO+
+Buyout (45) et Pleiade (25) sortent à 80 M€ (1,25 × max < 80).
+
+`score_operation_on_base(operation, data, config, tickets)` suit le même chemin que la route
+**pour les tickets** (tolérance, puis explications annotées) ; sans `tickets`, seule la base sert
+aux tickets. Différence : la route retire en plus les 8 stratégies de `screening_exclusions.csv`
+(145 stratégies à l'écran, 153 dans la base complète).
+
+**Écart d'affichage connu** (non corrigé, `app/api/score.py`, Alexandre) : la colonne ticket de
+l'interface utilise `choose_ticket`, qui retombe sur le **premier** ticket de la société quand la
+stratégie n'a pas de ticket propre. Elle montre donc 0,5–10 M€ pour Sodero Transmission et
+70–200 M€ pour CAPZA Flex, alors que le moteur traite leur ticket comme inconnu.
+
 ### Critères notés (total 100)
 
 | | Critère | Colonne | Remplie | Poids | 100 % | 50 % | 0 |
@@ -87,11 +150,18 @@ minimum ou maximum non publié compte) ; `level` ; `missing_data` = la même lis
 `FundResult.missing_data` (le niveau se calcule sur sa longueur ; en v1, une borne de VE absente y
 compte aussi), recopiée volontairement pour que l'indice se lise seul dans l'interface.
 
-| Niveau | Règle (config.py) | LBO d'exemple (95 stratégies) | Build-up d'exemple (41) |
-|---|---|---|---|
-| élevé | 0 ou 1 donnée manquante (`confidence_high_max_missing` = 1) | 13 | 10 |
-| moyen | 2 ou 3 (`confidence_medium_max_missing` = 3) | 77 | 28 |
-| faible | 4 ou plus | 5 | 3 |
+Stratégies classées, avec le classeur des tickets. **Base complète** = les 153 stratégies
+(`score_operation_on_base`) ; **écran** = la route `POST /api/score`, qui retire aussi les 8
+stratégies de `screening_exclusions.csv` (Simon), soit 145 stratégies.
+
+| Niveau | Règle (config.py) | LBO d'exemple : base complète (79 classées) | LBO : écran (75 classées) | Build-up : base complète (37) | Build-up : écran (35) |
+|---|---|---|---|---|---|
+| élevé | 0 ou 1 donnée manquante (`confidence_high_max_missing` = 1) | 46 | 46 | 24 | 24 |
+| moyen | 2 ou 3 (`confidence_medium_max_missing` = 3) | 29 | 26 | 10 | 9 |
+| faible | 4 ou plus | 4 | 3 | 3 | 2 |
+
+(Avant le classeur des tickets, sur `main` le 2026-11-29 : LBO 13 / 77 / 5 sur la base complète,
+13 / 74 / 4 à l'écran ; les tickets manquaient pour presque tous les fonds.)
 
 Décision d'Arthur (2026-11-25) : compter aussi les critères éliminatoires. Effet : un fonds dont les
 deux tickets ne sont pas publiés est au mieux « moyen » (par exemple Argos Mid-Market : 100 points,
@@ -467,8 +537,8 @@ ne sont plus utilisées par le moteur (à retirer ou faire pointer vers `referen
 | Critère | Colonne(s) de la base | Format | Traduction |
 |---|---|---|---|
 | E1 Type d'opération | `strategies.deal_types` | ~55 libellés libres, séparés par « ; » | union de ce que couvrent les libellés (table ci-dessous) |
-| E2 Ticket minimum | `equity_ticket_min_eur_m` | M€ | directe |
-| E3 Ticket maximum | `equity_ticket_max_eur_m` | M€ | directe |
+| E2 Ticket minimum | `equity_ticket_min_eur_m`, sinon `fund_tickets.csv` (depuis le 2026-11-29) | M€ | voir « Tickets (E2, E3) » ; tolérance 0,75 × min |
+| E3 Ticket maximum | `equity_ticket_max_eur_m`, sinon `fund_tickets.csv` (depuis le 2026-11-29) | M€ | voir « Tickets (E2, E3) » ; tolérance 1,25 × max |
 | E4 Position | `stake` | libellés séparés par « ; » | `majority` ; `minority`, `controlling_minority`, `significant_minority`, `lead_minority`, `co-investor`, `reference_shareholder` → minoritaire ; majoritaire + minoritaire → `both` ; `control_not_explicit` ignoré |
 | G1 Secteur | `normalized_sector_codes` + `strategy_sector_summary.sector_scope` + `strategy_sectors.polarity` | 10 codes (`sectors.csv`) | voir ci-dessous |
 | G2 VE | `target_ev_min_eur_m`, `target_ev_max_eur_m` | M€ | directe |
@@ -518,7 +588,7 @@ un secteur (2 fonds) → donnée manquante, car le moteur ne sait pas exprimer u
 | Critère | Donnée manquante | Remarque |
 |---|---|---|
 | E1 Type d'opération | 5 | 14 fonds reconnus hors PE (`non_pe`) |
-| E2 / E3 Ticket | 124 / 124 | |
+| E2 / E3 Ticket | 124 / 124 avec la base seule ; **46** stratégies sans ticket avec le classeur (2026-11-29) | voir « Tickets (E2, E3) » |
 | E4 Position | 57 | |
 | G1 Secteur | 5 | |
 | G2 VE | **131 sans aucune borne** (+ 3 avec une seule borne) | la VE manque pour 131 fonds sur 153 |

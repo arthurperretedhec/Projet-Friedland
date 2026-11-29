@@ -12,10 +12,20 @@ Règles de traduction (validées par Arthur le 2026-11-25, détail dans app/docs
 - secteurs : codes traduits ; généraliste selon `sector_scope` ; exclusion explicite -> donnée
   manquante (le moteur ne sait pas exprimer une exclusion) ;
 - position : majoritaire + minoritaire -> `both` ; libellés vagues ignorés ;
-- taille et année du dernier fonds : absentes de la base -> donnée manquante (G3, G4).
+- taille et année du dernier fonds : absentes de la base -> donnée manquante (G3, G4) ;
+- tickets (E2, E3, règle validée par Arthur le 2026-11-29) : strategies.csv si une borne est
+  remplie, sinon le classeur des tickets (data/fund_tickets.csv) au même label (identique, puis
+  approché), sinon le ticket général de la société, sinon donnée manquante ; jamais le ticket d'une
+  autre stratégie. Tolérance : bornes données au moteur = 0,75 x minimum et 1,25 x maximum publiés.
+  `annotate_ticket_sources` réécrit ensuite les explications avec la borne publiée et la source.
 """
 
 from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel
 
@@ -51,6 +61,9 @@ from .models import (
     ScoringConfig,
     ScoringResult,
 )
+
+if TYPE_CHECKING:  # type seulement : ce module ne lit aucun fichier
+    from app.data.fund_tickets import FundTicket
 
 
 def deal_types_from_tags(tags: tuple[str, ...]) -> list[str] | None:
@@ -88,15 +101,140 @@ def sectors_for(data: InvestorData, strategy_id: str) -> list[str] | None:
     return sectors
 
 
-def fund_from_strategy(data: InvestorData, strategy_id: str) -> Fund:
+# --- Tickets (E2, E3) : base, puis classeur des tickets -------------------------------------
+
+# Les tickets publiés sont indicatifs : le fonds passe si 0,75 x minimum <= ticket <= 1,25 x
+# maximum (décision d'Arthur, 2026-11-29).
+TICKET_MIN_TOLERANCE = 0.75
+TICKET_MAX_TOLERANCE = 1.25
+
+TicketSource = Literal["base", "workbook_label", "workbook_label_approx", "workbook_general"]
+
+
+@dataclass(frozen=True)
+class TicketChoice:
+    """Le ticket retenu pour une stratégie (bornes PUBLIÉES, avant tolérance) et sa source."""
+
+    min_eur_m: float | None
+    max_eur_m: float | None
+    source: TicketSource
+    label: str | None = None  # label du classeur (cas workbook_label*)
+    management_company: str | None = None
+    strategy_name: str | None = None
+    to_confirm: bool = False
+    source_url: str | None = None
+
+    def source_text(self) -> str:
+        if self.source == "base":
+            return "Friedland base (strategies.csv)"
+        if self.source == "workbook_label":
+            return f'tickets workbook, ticket labelled "{self.label}"'
+        if self.source == "workbook_label_approx":
+            return (
+                f'tickets workbook, ticket labelled "{self.label}" (approximate match with '
+                f'"{self.strategy_name}")'
+            )
+        return f"tickets workbook, general ticket of {self.management_company}"
+
+
+def _norm(text: str | None) -> str:
+    return " ".join((text or "").lower().split())
+
+
+def _amount(value: object) -> float | None:
+    return None if value is None else float(value)
+
+
+def ticket_for_strategy(
+    data: InvestorData,
+    strategy_id: str,
+    tickets: Mapping[str, tuple[FundTicket, ...]],
+) -> TicketChoice | None:
+    """Le ticket d'une stratégie selon la règle 1 > 2 > 3 ; None = donnée manquante (règle 4)."""
     row = data.strategies[strategy_id]
+    low, high = _amount(row["equity_ticket_min_eur_m"]), _amount(row["equity_ticket_max_eur_m"])
+    if low is not None or high is not None:
+        return TicketChoice(low, high, "base")
+    name, company = row["strategy_name"], row["management_company"]
+    candidates = tickets.get(row["fund_id"], ())
+    wanted = _norm(name)
+    exact = [t for t in candidates if t.label and _norm(t.label) == wanted]
+    # Label approché (comme choose_ticket de l'affichage) : l'un contient l'autre.
+    # Label approché : l'un contient l'autre, sans être identique (l'identique est l'étape 2).
+    approx = [
+        t
+        for t in candidates
+        if t.label
+        and wanted
+        and _norm(t.label) != wanted
+        and (_norm(t.label) in wanted or wanted in _norm(t.label))
+    ]
+    general = [t for t in candidates if not t.label]
+    # Label approché ambigu (plusieurs labels conviennent) : on ne choisit pas (décision d'Arthur,
+    # 2026-11-29), pour ne jamais risquer le ticket d'une autre stratégie.
+    if len(approx) > 1:
+        approx = []
+    for found, source in ((exact, "workbook_label"), (approx, "workbook_label_approx")):
+        if found:
+            t = found[0]
+            return TicketChoice(
+                t.min_eur_m,
+                t.max_eur_m,
+                source,
+                t.label,
+                company,
+                name,
+                t.to_confirm,
+                t.source_url or None,
+            )
+    if general:
+        t = general[0]
+        return TicketChoice(
+            t.min_eur_m,
+            t.max_eur_m,
+            "workbook_general",
+            None,
+            company,
+            name,
+            t.to_confirm,
+            t.source_url or None,
+        )
+    # Les tickets d'AUTRES stratégies de la société ne sont jamais appliqués.
+    return None
+
+
+def _widened(choice: TicketChoice | None) -> tuple[float | None, float | None]:
+    if choice is None:
+        return None, None
+    return _times(choice.min_eur_m, TICKET_MIN_TOLERANCE), _times(
+        choice.max_eur_m, TICKET_MAX_TOLERANCE
+    )
+
+
+def _times(bound: float | None, factor: float) -> float | None:
+    """bound x factor calculé en décimal : 0,3 x 0,75 = 0,225 (et non 0,22499999999999998)."""
+    if bound is None:
+        return None
+    return float(Decimal(str(bound)) * Decimal(str(factor)))
+
+
+def fund_from_strategy(
+    data: InvestorData,
+    strategy_id: str,
+    tickets: Mapping[str, tuple[FundTicket, ...]] | None = None,
+) -> Fund:
+    """Fiche du moteur pour une stratégie ; `tickets` = classeur des tickets (vide si absent)."""
+    row = data.strategies[strategy_id]
+    ticket_min, ticket_max = _widened(ticket_for_strategy(data, strategy_id, tickets or {}))
     return Fund.model_validate(
         {
             "strategy_id": strategy_id,
             "management_company": row["management_company"],
             "strategy_name": row["strategy_name"],
-            "ticket_min_eur_m": row["equity_ticket_min_eur_m"],
-            "ticket_max_eur_m": row["equity_ticket_max_eur_m"],
+            # Bornes avec tolérance (0,75 x min, 1,25 x max) ; les bornes publiées et la source
+            # sont remises dans les explications par annotate_ticket_sources.
+            "ticket_min_eur_m": ticket_min,
+            "ticket_max_eur_m": ticket_max,
             "ev_min_eur_m": row["target_ev_min_eur_m"],
             "ev_max_eur_m": row["target_ev_max_eur_m"],
             "stake": stake_from_tags(tokens(row["stake"])),
@@ -117,8 +255,89 @@ def fund_from_strategy(data: InvestorData, strategy_id: str) -> Fund:
     )
 
 
-def funds_from_base(data: InvestorData) -> list[Fund]:
-    return [fund_from_strategy(data, strategy_id) for strategy_id in data.strategies]
+def funds_from_base(
+    data: InvestorData, tickets: Mapping[str, tuple[FundTicket, ...]] | None = None
+) -> list[Fund]:
+    return [fund_from_strategy(data, strategy_id, tickets) for strategy_id in data.strategies]
+
+
+def _fmt(value: float) -> str:
+    """Comme le moteur (15.0 -> "15", 12.5 -> "12.5"), avec 3 décimales sous 1 M€ pour que
+    0,223 et 0,225 ne s'affichent pas tous les deux « 0.22 »."""
+    decimals = 3 if abs(value) < 1 else 2
+    return f"{value:.{decimals}f}".rstrip("0").rstrip(".")
+
+
+def _ticket_explanation(criterion_id: str, status: str, ticket: float, choice: TicketChoice) -> str:
+    if criterion_id == "E2":
+        bound, factor = choice.min_eur_m, TICKET_MIN_TOLERANCE
+        verb = "≥" if status == "pass" else "below"
+        what = "published minimum"
+    else:
+        bound, factor = choice.max_eur_m, TICKET_MAX_TOLERANCE
+        verb = "≤" if status == "pass" else "above"
+        what = "published maximum"
+    widened = _times(bound, factor)
+    shown_ticket, shown_widened = _fmt(ticket), _fmt(widened)
+    if shown_ticket == shown_widened and ticket != widened:
+        # Ex. ticket 25,001 contre borne 25 : afficher 3 décimales, sinon « 25 above 25 ».
+        shown_ticket, shown_widened = _fmt3(ticket), _fmt3(widened)
+    return (
+        f"Ticket of €{shown_ticket}m {verb} {what} €{_fmt(bound)}m × {factor:g} = "
+        f"€{shown_widened}m (tolerance); source: {choice.source_text()}."
+    )
+
+
+def _fmt3(value: float) -> str:
+    return f"{value:.3f}".rstrip("0").rstrip(".")
+
+
+def annotate_ticket_sources(
+    result: ScoringResult,
+    operation: Operation,
+    data: InvestorData,
+    tickets: Mapping[str, tuple[FundTicket, ...]],
+) -> ScoringResult:
+    """Réécrit les explications E2/E3 (et les raisons d'exclusion) avec la borne publiée, la
+    tolérance et la source du ticket ; ajoute un avertissement si le ticket est à confirmer.
+    Ne change ni les scores, ni les exclusions, ni le classement."""
+
+    def annotate(fund_result: FundResult) -> FundResult:
+        choice = ticket_for_strategy(data, fund_result.strategy_id, tickets)
+        if choice is None:
+            return fund_result
+        criteria = [
+            c.model_copy(
+                update={
+                    "explanation": _ticket_explanation(
+                        c.id, c.status, operation.equity_ticket_eur_m, choice
+                    )
+                }
+            )
+            if c.id in ("E2", "E3") and c.status in ("pass", "fail")
+            else c
+            for c in fund_result.criteria
+        ]
+        # Même construction que le moteur : « libellé : explication » des critères non remplis.
+        reasons = [
+            f"{c.label}: {c.explanation}"
+            for c in criteria
+            if c.kind == "eliminatory" and c.status == "fail"
+        ]
+        warnings = list(fund_result.warnings)
+        if choice.to_confirm:
+            where = f" ({choice.source_url})" if choice.source_url else ""
+            warnings.append(f"Ticket size: third-party source to confirm{where}.")
+        return fund_result.model_copy(
+            update={"criteria": criteria, "exclusion_reasons": reasons, "warnings": warnings}
+        )
+
+    return result.model_copy(
+        update={
+            "ranked": [annotate(r) for r in result.ranked],
+            "excluded": [annotate(r) for r in result.excluded],
+        }
+    )
 
 
 def unclassified_values(data: InvestorData) -> dict[str, set[str]]:
@@ -155,9 +374,16 @@ def score_operation_on_base(
     operation: Operation,
     data: InvestorData,
     config: ScoringConfig | None = None,
+    tickets: Mapping[str, tuple[FundTicket, ...]] | None = None,
 ) -> ScoringResult:
-    """Score et classe toutes les stratégies d'une base déjà chargée pour une opération."""
-    return score_operation(operation, funds_from_base(data), config)
+    """Score et classe toutes les stratégies d'une base déjà chargée pour une opération.
+
+    `tickets` : le classeur des tickets (chargé ailleurs) ; sans lui, seule la base sert aux
+    tickets. Même chemin que la route POST /api/score : tolérance, puis explications annotées.
+    """
+    tickets = tickets or {}
+    result = score_operation(operation, funds_from_base(data, tickets), config)
+    return annotate_ticket_sources(result, operation, data, tickets)
 
 
 def best_strategy_per_management_company(

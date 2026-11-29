@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.data.fund_tickets import load_fund_tickets
 from app.data.investors import load_investors
 from app.logic.reference import (
     GEO_FRENCH_REGIONS,
@@ -86,12 +87,18 @@ def test_sc6_v2_argos_midmarket_for_buildup_mid_is_100(data):
     #   transaction_modifiers buy_and_build ; classification_basis SOURCE_DESCRIPTION
     # Éliminatoires : conservé, tickets non vérifiables (2 alertes). G1 business_services 40 ;
     # G5 BUYOUT 25 ; G6 15 ; G7 France 10 ; G8 buy_and_build 10. Total : 100.
-    # Confiance : 2 données manquantes sur 9 (les 2 tickets, éliminatoires) -> moyen.
-    result = by_id(score_operation_on_base(BUILDUP_MID, data), "str-argos-midmarket")
+    # Confiance, base seule (avant 2026-11-29) : 2 données manquantes sur 9 (les 2 tickets) ->
+    # moyen. Depuis 2026-11-29, même chemin que l'application (classeur des tickets) :
+    # fund_tickets.csv ligne 24 « Argos Mid-Market » 30 à 100 -> 22,5 <= 40 <= 125 -> E2, E3
+    # remplis -> 9 / 9, élevé, aucune donnée manquante. Score inchangé.
+    result = by_id(
+        score_operation_on_base(BUILDUP_MID, data, tickets=load_fund_tickets()),
+        "str-argos-midmarket",
+    )
     assert points(result) == {"G1": 40, "G5": 25, "G6": 15, "G7": 10, "G8": 10}, DATA_CHANGED
     assert result.score == 100
-    assert (result.confidence.criteria_known, result.confidence.level) == (7, "medium")
-    assert result.confidence.missing_data == ["ticket_min_eur_m", "ticket_max_eur_m"]
+    assert (result.confidence.criteria_known, result.confidence.level) == (9, "high")
+    assert result.confidence.missing_data == []
 
 
 def test_sc7_v2_antin_flagship_still_excluded(data):
@@ -186,14 +193,18 @@ def test_confidence_level_follows_the_number_of_missing_data(data):
 
 
 def test_confidence_spread_snapshot(data):
-    # Instantané de non-régression (sortie du moteur, pas un calcul à la main) du 2026-11-25,
-    # LBO small, 95 stratégies classées : élevé 13, moyen 77, faible 5.
-    result = score_operation_on_base(LBO_SMALL, data)
+    # Instantané de non-régression (sortie du moteur, pas un calcul à la main), LBO small.
+    # 2026-11-25 : 95 stratégies classées, élevé 13, moyen 77, faible 5.
+    # 2026-11-29 : même chemin que l'application (classeur des tickets + tolérance 0,75 / 1,25) :
+    # 79 stratégies classées, 74 exclues ; élevé 46, moyen 29, faible 4 (bien plus de tickets
+    # connus, donc moins de données manquantes).
+    result = score_operation_on_base(LBO_SMALL, data, tickets=load_fund_tickets())
     levels = [r.confidence.level for r in result.ranked]
+    assert (len(result.ranked), len(result.excluded)) == (79, 74), DATA_CHANGED
     assert (levels.count("high"), levels.count("medium"), levels.count("low")) == (
-        13,
-        77,
-        5,
+        46,
+        29,
+        4,
     ), DATA_CHANGED
 
 
@@ -209,3 +220,16 @@ def test_v1_confidence_counts_a_missing_ev_bound(data):
     assert result.confidence.level == "medium"
     for r in score_operation_on_base(LBO_SMALL, data, config_v1).ranked:
         assert r.confidence.criteria_total - r.confidence.criteria_known == len(r.missing_data)
+
+
+def test_confidence_spread_snapshot_buildup(data):
+    # Instantané (sortie du moteur), build-up mid cap, base complète (153) avec le classeur des
+    # tickets : 37 classées, 116 exclues ; élevé 24, moyen 10, faible 3 (scoring.md).
+    result = score_operation_on_base(BUILDUP_MID, data, tickets=load_fund_tickets())
+    levels = [r.confidence.level for r in result.ranked]
+    assert (len(result.ranked), len(result.excluded)) == (37, 116), DATA_CHANGED
+    assert (levels.count("high"), levels.count("medium"), levels.count("low")) == (
+        24,
+        10,
+        3,
+    ), DATA_CHANGED

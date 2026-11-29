@@ -56,6 +56,7 @@ members are still to plan.
 | 2026-11-29 | 15+ | Reconciled the financial rescue kit and WIP with PRs #13 and #18. Display now shares the scoring ticket selection. | See [financial coverage v3](financial-coverage-v3.md). | Conflicting published ranges remain listed in the report. |
 
 | 2026-11-29 | 15+ | Review fixes: left Astorg’s EV maximum open, preserved ticket precision and qualified non-public sources. Reconciled the public evidence register. | See [financial coverage v3](financial-coverage-v3.md). | Initiative & Finance EV discrepancy documented. |
+| 2026-11-29 | 15+ | Holdings batches 2a to 6 (Constantin Sorel, PRs #12, #14, #15, #16 and batch 6): about 900 current holdings for 44 more funds read on their own websites; 60 of 112 funds now have holdings. About 50 funds skipped (site blocked, list only in JavaScript, or held and exited companies not distinguishable) | `npm run verify` passed before each PR (8/8) | 52 funds without holdings; some funds covered partially (Siparex, Montefiore, Mérieux, IDIA, LBO France without descriptions) |
 
 ## Known problems and open questions
 

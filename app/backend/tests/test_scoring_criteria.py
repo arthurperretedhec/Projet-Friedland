@@ -247,3 +247,11 @@ def test_g4_uses_the_analysis_date_not_today():
 def test_g4_missing_year_gets_half():
     c = criterion(score_one({"last_fund_year": None}), "G4")
     assert (c.status, c.points) == ("missing", 5)
+
+
+def test_status_labels_are_in_english() -> None:
+    """Les libellés de résultat s'affichent tels quels dans l'app : tous en anglais."""
+    from app.logic.scoring.models import STATUS_LABELS
+
+    assert STATUS_LABELS["partial"] == "Partial match"
+    assert all(label.isascii() for label in STATUS_LABELS.values())

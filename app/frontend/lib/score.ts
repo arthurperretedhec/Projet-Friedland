@@ -76,12 +76,51 @@ const DATA_FIELD_LABELS: Record<string, string> = {
   deal_types: "deal types",
   stake: "stake",
   sectors: "sectors",
+  geography_tags: "investment area",
+  transaction_modifiers: "transaction speciality",
+};
+
+// Codes de la base repris tels quels dans les explications du moteur (types de fonds, rôles,
+// zones, spécialités) : traduits ici, à l'affichage, sans toucher au moteur.
+const ENGINE_CODE_LABELS: Record<string, string> = {
+  BUYOUT: "buyout",
+  GROWTH_EQUITY: "growth equity",
+  VENTURE_CAPITAL: "venture capital",
+  SPECIAL_SITUATIONS: "special situations",
+  REAL_ASSETS: "real assets",
+  DEBT_HYBRID: "debt / hybrid",
+  CO_INVESTMENT: "co-investment",
+  PERMANENT_CAPITAL: "permanent capital",
+  CONTROL_POSSIBLE: "control investor",
+  CONTROL_NOT_VERIFIED: "control investor (not verified)",
+  MINORITY_CAPITAL_PARTNER: "minority capital partner",
+  SPECIALIST_REAL_ASSET_BUYER: "real-asset specialist",
+  VENTURE_INVESTOR: "venture investor",
+  LENDER_OR_HYBRID_FINANCIER: "lender or hybrid financier",
+  CO_INVESTOR_NOT_LEAD: "co-investor (not lead)",
+  HISTORICAL_NOT_ACTIVE_CONFIRMED: "no longer active",
+  ADD_ON_OR_PLATFORM_ONLY: "add-on or platform only",
+  buy_and_build: "buy-and-build",
+  Ile_de_France: "Île-de-France",
+  Hauts_de_France: "Hauts-de-France",
+  Pays_de_la_Loire: "Pays de la Loire",
+  Nouvelle_Aquitaine: "Nouvelle-Aquitaine",
+  Provence_Alpes_Cote_d_Azur: "Provence-Alpes-Côte d'Azur",
+  France_Southeast: "South-East France",
+  Continental_Europe: "Continental Europe",
+  Latin_America: "Latin America",
+  Middle_East: "Middle East",
+  North_America: "North America",
+  North_Africa: "North Africa",
+  Sub_Saharan_Africa: "Sub-Saharan Africa",
+  Neighboring_countries: "neighbouring countries",
 };
 
 const CODE_LABELS: Record<string, string> = {
   ...Object.fromEntries(DEAL_TYPES.map((d) => [d.value, d.label])),
   ...Object.fromEntries(SECTORS.map((s) => [s.value, s.label.toLowerCase()])),
   ...DATA_FIELD_LABELS,
+  ...ENGINE_CODE_LABELS,
 };
 const CODE_PATTERN = new RegExp(`\\b(${Object.keys(CODE_LABELS).join("|")})\\b`, "g");
 

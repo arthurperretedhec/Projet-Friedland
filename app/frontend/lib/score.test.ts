@@ -127,6 +127,18 @@ describe("humanize", () => {
     expect(humanize("Sector food_beverage targeted")).toBe("Sector food & beverage targeted");
     expect(humanize("buyout_industrials_x")).toBe("buyout_industrials_x");
   });
+  it("translates fund types, buyer roles, regions and data fields from the engine", () => {
+    expect(humanize("Main fund type BUYOUT, matching the deal.")).toBe("Main fund type buyout, matching the deal.");
+    expect(humanize("Fund type GROWTH_EQUITY, not the BUYOUT expected for the deal.")).toBe(
+      "Fund type growth equity, not the buyout expected for the deal.",
+    );
+    expect(humanize("Role CONTROL_NOT_VERIFIED: can lead a majority deal")).toBe(
+      "Role control investor (not verified): can lead a majority deal",
+    );
+    expect(humanize("Regional fund (Ile_de_France, Hauts_de_France)")).toBe("Regional fund (Île-de-France, Hauts-de-France)");
+    expect(humanize("The fund states the buy_and_build speciality.")).toBe("The fund states the buy-and-build speciality.");
+    expect(humanize("Missing data (geography_tags)")).toBe("Missing data (investment area)");
+  });
 });
 
 describe("filterCompanies", () => {

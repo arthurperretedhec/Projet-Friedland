@@ -153,3 +153,16 @@ Branch `antoine/holdings-batch-7-lot3`. Same method: official websites only, cur
 
 Skipped in lot 3: fund-070 M Capital Partners SAS (the site gives only "200 entreprises accompagnées" and a few
 testimonials, no portfolio list).
+
+## Batch 7, lot 4 (2026-11-30, Antoine Rossignol with Claude Code)
+
+Branch `antoine/holdings-batch-7-lot4`. Same method: official websites only, current holdings only.
+
+| fund_id | Fund | Added | Where the data is | Notes |
+|---|---|---|---|---|
+| fund-072 | Meanings Capital Partners | 18 | https://www.meanings.com/investissements?filter=all ; one page per company: segment (Mid Cap, Small Cap, Infrastructure), activity, description | No status published. The 12 Real Estate lines are buildings (addresses), not companies: left out. Gaïana (ID Systèmes), My Mobility and Sterimed have logo files named "…_cedee" but are still listed: kept at the owner's request (all listed holdings). Airon = Sweden, Emresa = Luxembourg (text). No entry year. |
+| fund-106 | Turenne Capital Partenaires SASU | 164 | https://www.turennecapital.com/portefeuille/, "Participations" view (the "Cessions" view left out), 169 companies; each company popin: sector, métier, region, investment year, website | Region "Belgique", "Italie", "Luxembourg" read as the country. Left out: Minlay (region "Étranger", no country), Matrixx ("originaire de la Silicon Valley", no country), one entry with no name, a second "Rabot Dutilleul" entry (same name) and "I-TEN" 2017 (same company as "ITEN" 2022, kept). Hotels are hotel businesses held by Turenne Hôtellerie. |
+| fund-109 | Vivalto Partners | 6 | https://www.vivaltopartners.com/participations/ ; one page per company says "Statut : En portefeuille", geography, vertical, entry date | Country as published ("Europe" for Vivalto Santé, "France; Switzerland" for OnO). |
+
+Skipped in lot 4: fund-091 Picardie Investissement (only "quelques unes de nos opérations" since 1992, no status),
+fund-102 Tethys SAS (the Téthys Invest page publishes no holdings).

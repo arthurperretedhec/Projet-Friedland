@@ -3,7 +3,7 @@
 // turned black here, as in the preview (CSS brightness(0)).
 
 import { USER_LOGO_URL } from "./exportBranding";
-import { buildDeck, type LogoImage } from "./pptExport";
+import { buildDeck, type LogoImage, withThemeColors } from "./pptExport";
 import { bannerContent, planSlides } from "./pptPlan";
 import type { BannerRow } from "./selection";
 
@@ -46,5 +46,14 @@ export async function downloadPpt(rows: BannerRow[], sector: string, companyName
   const userLogo = await loadLogo(USER_LOGO_URL);
   const { default: PptxGenJS } = await import("pptxgenjs");
   const pptx = buildDeck(new PptxGenJS(), { slides, sector, logos, userLogo });
-  await pptx.writeFile({ fileName: pptFileName(companyName) });
+  const raw = (await pptx.write({ outputType: "blob" })) as Blob;
+  const file = await withThemeColors(raw, "blob");
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = pptFileName(companyName);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

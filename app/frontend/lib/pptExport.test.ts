@@ -4,7 +4,8 @@ import JSZip from "jszip";
 import PptxGenJS from "pptxgenjs";
 import { describe, expect, it } from "vitest";
 
-import { buildDeck, fitLogo, gradientLine, type LogoImage, mixColor } from "./pptExport";
+import { PPT_COLORS, PPT_THEME, themeShade } from "./exportBranding";
+import { buildDeck, fitLogo, gradientLine, type LogoImage, mixColor, withThemeColors } from "./pptExport";
 import { planSlides } from "./pptPlan";
 import type { FundProfile } from "./score";
 import type { BannerRow } from "./selection";
@@ -128,5 +129,33 @@ describe("master lines", () => {
 describe("fitLogo", () => {
   it("keeps the proportions and centres the logo in its box", () => {
     expect(fitLogo({ data: "", width: 400, height: 100 }, { x: 0, y: 0, w: 1, h: 1 })).toEqual({ x: 0, y: 0.375, w: 1, h: 0.25 });
+  });
+});
+
+describe("violet theme", () => {
+  it("computes PowerPoint shades by scaling the HSL luminance (hand-worked values)", () => {
+    expect(themeShade("FF0000", 0.5)).toBe("800000"); // red: L 0.5 -> 0.25
+    expect(themeShade("808080", 0.5)).toBe("404040"); // grey: L 0.502 -> 0.251
+    expect(themeShade("000000", 0.2, 0.8)).toBe("CCCCCC"); // "lighter 80%" of black: L 0 -> 0.8
+    expect(themeShade("FFFFFF", 0.2, 0.8)).toBe("FFFFFF");
+  });
+
+  it("uses the reference's shades of its theme, on violet colours", () => {
+    expect(PPT_COLORS.title).toBe(themeShade(PPT_THEME.accent1, 0.75));
+    expect(PPT_COLORS.headerFill).toBe(themeShade(PPT_THEME.accent2, 0.2, 0.8));
+    expect(PPT_COLORS.subtitle).toBe(themeShade(PPT_THEME.accent3, 0.75));
+    expect(PPT_COLORS.lineDark).toBe(PPT_COLORS.title);
+  });
+
+  it("writes the violet theme colours into the file, with none of the stock Office palette", async () => {
+    const pptx = buildDeck(new PptxGenJS(), { slides: planSlides([row("a", 90)]), sector: "healthcare", logos: {}, userLogo: null });
+    const file = await withThemeColors((await pptx.write({ outputType: "nodebuffer" })) as Buffer, "uint8array");
+    const zip = await JSZip.loadAsync(file);
+    const theme = await zip.file("ppt/theme/theme1.xml")!.async("string");
+    expect(theme).toContain(`<a:accent1><a:srgbClr val="${PPT_THEME.accent1}"/></a:accent1>`);
+    expect(theme).toContain(`<a:accent3><a:srgbClr val="${PPT_THEME.accent3}"/></a:accent3>`);
+    expect(theme.match(/<a:clrScheme\b/g)).toHaveLength(1);
+    expect(theme).not.toContain("4472C4"); // Office's default accent1 blue
+    expect(Object.keys(zip.files)).toContain("ppt/slides/slide1.xml");
   });
 });

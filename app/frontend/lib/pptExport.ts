@@ -7,10 +7,12 @@
 // slide; the export has 3, so each banner is taller and the block ends where the reference's did.
 // Branding: the user's (exportBranding.ts), never the reference owner's.
 
+import JSZip from "jszip";
 import type PptxGenJS from "pptxgenjs";
 
 import {
   PPT_COLORS as C,
+  PPT_THEME,
   USER_COMPANY_NAME,
   USER_FOOTER_TEXT,
 } from "./exportBranding";
@@ -223,4 +225,32 @@ export function buildDeck(pptx: PptxGenJS, input: DeckInput): PptxGenJS {
     footer(slide, pptx, plan.rows.some((r) => r.starred), input.userLogo);
   }
   return pptx;
+}
+
+const THEME_SLOTS = ["dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"] as const;
+
+/** The theme colour scheme (first row of PowerPoint's colour picker, shades below it). */
+export function themeColorScheme(name = "Financial partners"): string {
+  const slots = THEME_SLOTS.map((k) => `<a:${k}><a:srgbClr val="${PPT_THEME[k]}"/></a:${k}>`).join("");
+  return `<a:clrScheme name="${name}">${slots}</a:clrScheme>`;
+}
+
+/**
+ * pptxgenjs cannot write theme colours: this puts the violet theme into the written file, so that
+ * PowerPoint's colour picker offers the same palette as the slides when the user edits them.
+ */
+export async function withThemeColors<T extends "blob" | "uint8array">(
+  file: Blob | ArrayBuffer | Uint8Array,
+  outputType: T,
+): Promise<T extends "blob" ? Blob : Uint8Array> {
+  const zip = await JSZip.loadAsync(file);
+  for (const path of Object.keys(zip.files).filter((p) => /^ppt\/theme\/theme\d+\.xml$/.test(p))) {
+    const xml = await zip.file(path)!.async("string");
+    zip.file(path, xml.replace(/<a:clrScheme\b[\s\S]*?<\/a:clrScheme>/, themeColorScheme()));
+  }
+  return zip.generateAsync({
+    type: outputType,
+    compression: "DEFLATE",
+    mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  }) as Promise<T extends "blob" ? Blob : Uint8Array>;
 }

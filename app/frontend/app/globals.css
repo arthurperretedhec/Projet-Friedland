@@ -22,9 +22,27 @@
   --accent-soft: rgba(73, 0, 75, 0.06);
   --on-accent: #ffffff;
   --accent-blue: #0229b1;
-  --gold: #49004b; /* étoile « intérêt exprimé », comme sur les slides */
+  /* Étoile « intérêt exprimé » à l'écran : or, pour la distinguer de l'aubergine (3,6:1 sur blanc).
+     L'aperçu du bandeau garde sa propre couleur de slide (BannerPreview.tsx). */
+  --gold: #b07d0a;
+  /* Tiers : une seule teinte, de la plus forte à la plus discrète (texte ≥ 6:1 sur leur fond) */
+  --tier1-bg: #49004b;
+  --tier1-text: #ffffff;
+  --tier2-bg: #f1e4f1;
+  --tier2-text: #49004b;
+  --tier3-bg: #eceff3;
+  --tier3-text: #4f5560;
+  --tier1-bar: #49004b;
+  --tier2-bar: #a77fa8;
+  --tier3-bar: #b4bac4; /* décoratif : le score est toujours écrit à côté */
+  /* Ligne retenue pour le PowerPoint : teintée (les autres restent pleinement lisibles) */
+  --row-selected: #f8f3f8;
+  --row-hover: #f3f5f8;
   --ok: #1e7b4a;
   --warn: #8a5300;
+  /* « À vérifier » : étiquette ambre (texte 6:1 sur son fond) */
+  --warn-bg: #fdf1dc;
+  --warn-text: #8a4b00;
   --error: #b42318;
   --focus: #0229b1;
   /* Aperçu du bandeau : couleurs d'une slide */

@@ -632,6 +632,10 @@ analyse le 2026-11-20.
 
 ## Modifier la configuration
 
+> Les poids, les filtres et les règles de confiance sont aussi affichés sur la page Methodology du site
+> (`app/frontend/lib/methodology.ts`, vérifiés par `lib/methodology.test.ts`) : les modifier ensemble.
+> Les seuils et libellés de tiers y sont lus directement dans `lib/score.ts`.
+
 Tout se fait dans `app/backend/app/logic/scoring/config.py`, sans toucher à `engine.py` :
 
 - **changer un poids** : modifier `"weight"` ; les poids des critères graduels actifs doivent faire

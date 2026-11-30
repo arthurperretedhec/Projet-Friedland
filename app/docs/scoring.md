@@ -225,6 +225,19 @@ ajoute jusqu'à 15 points, score plafonné à 100. On peut revenir en arrière �
   `holding_code` vide ; `ai_estimated` compte pour le domaine seulement. Relire une ligne
   `to_check` et la passer à `ok`, ou remplacer un code de holding par le vrai code (et vider
   `holding_code`), suffit pour qu'elle compte au prochain démarrage.
+- Enrichissement automatique (Simon, #55, 2026-11-30) : `part-enrichment-1-of-2.csv` reprend 201
+  sociétés sans NAF après la lecture des mentions légales et ajoute 63 codes, en deux niveaux :
+  - `naf_source = website_registry_correlated` avec `verification_level = website_correlated` :
+    SIREN lu sur une page du site de la société (`website_identity_evidence_url`, même domaine que
+    `company_website`, contrôlé au chargement), NAF du registre. Compte comme **vérifié** (14
+    lignes) ;
+  - `naf_source = registry_name_exact` avec `verification_level = name_only` : nom identique au
+    registre, **non confirmé** par le site (un homonyme est possible). Compte pour le domaine
+    seulement, comme `ai_estimated` (bonus de 7,5 au plus), et ne remplace jamais un code déjà
+    trouvé (49 lignes).
+  Après #55 : 508 sites avec un NAF utilisable, dont 459 vérifiés. Effet mesuré (LBO primaire
+  majoritaire, VE 60, ticket 25) : cible logiciel NAF 62.01Z, 12 fonds avec un bonus G9 et 20 en
+  Tier 1 ; cible chocolaterie 10.82Z, inchangé (10 en Tier 1).
 - Participations **actuelles** seulement (le chargeur de portfolio_extended.csv ne garde que
   `held…`) et en **equity** : les sorties ne comptent pas encore, contrairement à la règle ci-dessous.
 - Retour en arrière : ne plus envoyer `naf_code` (ScreeningForm.tsx), ou supprimer

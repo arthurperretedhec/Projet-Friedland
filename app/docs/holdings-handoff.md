@@ -18,6 +18,15 @@ Infrastructure, Debt) with the site's wording in `investment_type_published`, da
 add it to the lists in the script (and a test) rather than leaving the test red.
 What the clean-up changed: `holdings-cleanup-report.md`.
 
+**Where a description comes from (since 2026-12-01).** `company_description` is the text the fund
+publishes (`source_url`). When the fund publishes no text (DEMEA, Butler, Verdoso, IRD, Socadif,
+a few others), the description was taken from the company's own website and that page is recorded
+in `company_description_url`; empty means the fund's page. The short summary and sector are written
+by AI from that text only (`ai_summary`, `ai_classified`). Nine holdings stay without a summary:
+no reachable website, or the address on file points to another company (DEMEA: Altitude, ProNoïa,
+BePaper, Repakt, E.CF, Synext Group; Butler: Andia; Verdoso: AURYS Industries; NextStage: Inova
+Software).
+
 ## How a batch is done
 
 1. For each fund, open its portfolio page (URLs below) and keep only the companies **still held**

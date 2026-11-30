@@ -115,3 +115,6 @@ Run them from the repository root after a one-time `npm ci`.
 - Install: `npm run setup`
 - Run: `npm run dev` (offline demo: `npm run demo`)
 - Test and browser check: `npm run verify`
+- Merging pull requests: follow the team rule in `app/docs/README.md` (tracking rows in `plan.md` and
+  `AI-USAGE.md` added last; merge `origin/main` into the branch just before merging; on a conflict in those two
+  files keep every row, `main`'s first)

@@ -99,7 +99,14 @@ test("food deal: DEMEA banner shows its food holdings with descriptions", async 
   const logoBox = (await logo.boundingBox())!;
   expect(logoBox.x).toBeGreaterThanOrEqual(headBoxes[0][0] - 0.5);
   expect(logoBox.x + logoBox.width).toBeLessThanOrEqual(headBoxes[0][1] + 0.5);
-  await page.screenshot({ path: "test-results/screening-food-demea-1440x900.png" });
+  // Barre de décomposition du score : 5 critères notés, 40 + 25 + 7,5 + 10 + 10 = 92,5 (calcul à la main).
+  const breakdown = page.getByTestId("fund-drawer").getByTestId("score-breakdown");
+  await expect(breakdown.getByTestId("score-segment")).toHaveCount(5);
+  await expect(breakdown.getByRole("img")).toHaveAttribute("aria-label", /Lead capacity 7\.5 of 15/);
+  await expect(breakdown).toContainText(/Sector\s*40 \/ 40/);
+  // Comme la capture du parcours principal : animations coupées, sinon l'image est prise pendant le
+  // fondu d'ouverture du panneau (250 ms) et montre la liste à travers lui.
+  await page.screenshot({ path: "test-results/screening-food-demea-1440x900.png", animations: "disabled" });
 });
 
 test("tier buttons filter visible rows without selecting or greying them", async ({ page }) => {

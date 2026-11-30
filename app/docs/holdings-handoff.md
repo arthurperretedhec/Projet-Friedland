@@ -198,3 +198,21 @@ Not added in lot 5:
 - Insolight, iSTAR Medical and Quanturi (fund-039, "En portefeuille"): manifestly foreign companies whose page gives no country.
 - The 72 current holdings of demea-agro.com: they belong to fund-038 Demea Agro (ex-Cerea Partners, already collected), not to fund-039; they were first added to fund-039 by mistake and removed before any commit.
 - fund-096 Samfi Invest: its "réalisations" are real estate projects and buildings, not companies.
+
+
+## Batch 7, lot 6 (2026-11-30, Antoine Rossignol with Claude Code)
+
+Branch `antoine/holdings-batch-7-lot6` (stacked on lot 5). Same method: official websites only, current holdings only.
+
+| fund_id | Fund | Added | Where the data is | Notes |
+|---|---|---|---|---|
+| fund-083 | Nord Croissance SAS | 29 | https://ird-invest.fr/portefeuille-references-investissement/ (IRD Invest, the fund's manager; filter "Nord Croissance") | The page lists 128 companies across IRD Invest's funds with no exited status; the 29 Nord Croissance cards are kept. Names from the logo `alt` text, or from the linked IRD news page for the 4 cards without one (Archimed, Audice, Concept Alu PVC, Decade). Entry year, published date, region, sector and investment type from the card; description from the IRD news page when there is one (12 rows have no description and no summary). Rabot Dutilleul = debt (6 M€ bond issue). |
+| fund-084 | Ocean Peak Capital | 5 | https://www.oceanpeak-group.com/fr/investments (status filter, "En savoir plus" panels) | "En portefeuille" only. Fapmo, Maguin Promill, VetterTec and TCEM are held through Moret Industries Group (`reported_vehicle`), Opeo Consulting through Ocean Peak Capital Partners. Countries as published ("Présence"). |
+| fund-002 | Access Capital Partners Group SA | 3 | https://www.access-capital-partners.com/en/expertise/selected-investments | "In portfolio" only (3 infrastructure investments, 2023); the 3 "Divested" are left out. Names appear only in the logo images: Blue Phoenix Group, Vantage Towers, Aurora Infrastructure. The French page is not translated, so the excerpts are in English. |
+
+Not added in lot 6:
+- De Smet Engineers & Contractors (Ocean Peak): marked "Partiellement réalisé"; left out on the owner's decision.
+- fund-043 Elaïs Capital, fund-078 Moringa Partnership, fund-090 Phillimore Investissement: no official website with a
+  portfolio found (elais.fr is an unrelated software company; moringapartnership.com and phillimore.fr do not answer;
+  phillimore.com is a parked domain).
+- fund-005 Adaxtra and fund-031 CAPZA: already collected in batch 8 lot 3.

@@ -4,6 +4,20 @@ Status on 2026-11-27 (Alexandre Robin, with Claude). Batch 1 (10 funds, 174 hold
 Batch 2 was researched but **nothing from batch 2 is in `app/backend/data/portfolio_extended.csv` yet**.
 This note says what is left and how to finish it.
 
+## Format of the holdings file (since 2026-11-30)
+
+Every batch must follow one format, checked by `tests/test_normalize_portfolio.py` (it runs in
+`npm run verify` and CI). After adding rows, run from `app/backend`:
+
+    .venv/bin/python scripts/normalize_portfolio.py --write --report /tmp/report.md
+
+The script fixes the format by itself: countries in English (`France; United States`), the 18 French
+regions only, `investment_type` from the short list (Buyout, Growth, Venture, Minority, Turnaround,
+Infrastructure, Debt) with the site's wording in `investment_type_published`, dates as `YYYY`,
+`YYYY-MM` or `YYYY-MM-DD`, names not in capitals. A value it does not know is listed in the report:
+add it to the lists in the script (and a test) rather than leaving the test red.
+What the clean-up changed: `holdings-cleanup-report.md`.
+
 ## How a batch is done
 
 1. For each fund, open its portfolio page (URLs below) and keep only the companies **still held**

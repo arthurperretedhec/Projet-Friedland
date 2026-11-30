@@ -174,3 +174,19 @@ Branch `antoine/holdings-batch-7-lot4`. Same method: official websites only, cur
 
 Skipped in lot 4: fund-091 Picardie Investissement (only "quelques unes de nos opérations" since 1992, no status),
 fund-102 Tethys SAS (the Téthys Invest page publishes no holdings).
+
+## Batch 7, lot 5 (2026-11-30, Antoine Rossignol with Claude Code)
+
+Branch `antoine/holdings-batch-7-lot5`. Same method: official websites only, current holdings only.
+
+| fund_id | Fund | Added | Where the data is | Notes |
+|---|---|---|---|---|
+| fund-019 | Artemis SAS | 11 | https://www.groupeartemis.com/fr/ ("Nos participations"); one page per company | Pinault Collection, Stade Rennais and the "Investissements Tech" page (no names) left out. Entry year when the text gives it. CAA = United States, Christie's = United Kingdom, Artémis Domaines = "France; United States" (text). |
+| fund-069 | LMBO | 2 | https://www.lmbo.com/Nos-participations | Groupe Caillé (since 1996, La Réunion) and Technocer (created in 2000). |
+| fund-075 | MFGI | 7 | https://www.mfgi.fr/nos-poles-dactivite/ ("2 pôles d'activité, 8 holdings en France") | The page shows 2016 headcounts, so it may be dated; the eighth holding ("Solutions d'intérieurs design") has no name. |
+| fund-039 | Demea Sustainable Investment SA | 102 | https://www.demea-si.com/fr/portfolio (ex-Demeter); one page per company with MÉTIER, STATUT, PAYS, ACTIVITÉ, SITE WEB | 170 companies listed: 105 "En portefeuille" kept, 65 "Cédé" left out. `investment_type` = MÉTIER (Capital risque, Capital développement, Infrastructure), `sector_published` = ACTIVITÉ or the tagline. Country from PAYS, else from the company text (e.g. "entreprise de construction espagnole", "basée à Berlin", "usine dans le nord de la Suède"); 61 rows without a published country. No entry year is published. |
+
+Not added in lot 5:
+- Insolight, iSTAR Medical and Quanturi (fund-039, "En portefeuille"): manifestly foreign companies whose page gives no country.
+- The 72 current holdings of demea-agro.com: they belong to fund-038 Demea Agro (ex-Cerea Partners, already collected), not to fund-039; they were first added to fund-039 by mistake and removed before any commit.
+- fund-096 Samfi Invest: its "réalisations" are real estate projects and buildings, not companies.

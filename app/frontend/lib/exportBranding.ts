@@ -25,4 +25,6 @@ export const PPT_COLORS = {
   text: "1F1F1F",
   muted: "7F7F7F", // footer and legend
   star: "993366", // "interest expressed" star, as in the app
+  lineLight: "B8C2C9", // master lines: gradient from light slate…
+  lineDark: "36454F", // …to charcoal (the reference fades light blue <-> navy)
 } as const;

@@ -4,7 +4,7 @@ import JSZip from "jszip";
 import PptxGenJS from "pptxgenjs";
 import { describe, expect, it } from "vitest";
 
-import { buildDeck, fitLogo, type LogoImage } from "./pptExport";
+import { buildDeck, fitLogo, gradientLine, type LogoImage, mixColor } from "./pptExport";
 import { planSlides } from "./pptPlan";
 import type { FundProfile } from "./score";
 import type { BannerRow } from "./selection";
@@ -88,10 +88,40 @@ describe("buildDeck", () => {
     expect(texts[0]).toContain("Abenex Capital");
   });
 
+  it("puts the two gradient lines of the reference on a slide master used by every slide", async () => {
+    const pptx = buildDeck(new PptxGenJS(), { slides: planSlides([row("a", 90), row("b", 70)]), sector: "healthcare", logos: {}, userLogo: null });
+    const zip = await JSZip.loadAsync((await pptx.write({ outputType: "nodebuffer" })) as Buffer);
+    const layouts = await Promise.all(Object.keys(zip.files).filter((n) => /slideLayouts\/slideLayout\d+\.xml$/.test(n)).map((n) => zip.file(n)!.async("string")));
+    const master = layouts.find((x) => x.includes('name="BANNERS"'));
+    expect(master).toBeDefined();
+    expect(master!.match(/<p:sp>/g)!.length).toBeGreaterThanOrEqual(80); // 2 lines x 40 segments
+    for (const n of ["ppt/slides/_rels/slide1.xml.rels", "ppt/slides/_rels/slide2.xml.rels"]) {
+      const rels = await zip.file(n)!.async("string");
+      const target = rels.match(/slideLayouts\/(slideLayout\d+\.xml)/)![1];
+      expect(await zip.file(`ppt/slideLayouts/${target}`)!.async("string")).toContain('name="BANNERS"');
+    }
+  });
+
   it("shows the legend only on slides with a starred fund", async () => {
     const { texts } = await slidesText([row("a", 90, true), row("b", 70)]);
     expect(texts[0]).toContain("Interest expressed");
     expect(texts[1]).not.toContain("Interest expressed");
+  });
+});
+
+describe("master lines", () => {
+  it("mixes colours from one end to the other", () => {
+    expect(mixColor("000000", "FFFFFF", 0)).toBe("000000");
+    expect(mixColor("000000", "FFFFFF", 1)).toBe("FFFFFF");
+    expect(mixColor("000000", "FF0080", 0.5)).toBe("800040");
+  });
+
+  it("draws a line as 40 segments covering its whole width, from the first colour to the second", () => {
+    const parts = gradientLine(1, 2, 8, "000000", "FFFFFF")! as { rect: { x: number; w: number; fill: { color: string } } }[];
+    expect(parts).toHaveLength(40);
+    expect(parts[0].rect.x).toBe(1);
+    expect(parts[39].rect.x + parts[39].rect.w).toBeGreaterThanOrEqual(9);
+    expect([parts[0].rect.fill.color, parts[39].rect.fill.color]).toEqual(["000000", "FFFFFF"]);
   });
 });
 

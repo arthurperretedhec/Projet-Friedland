@@ -151,6 +151,43 @@ function footer(slide: PptxGenJS.Slide, pptx: PptxGenJS, starred: boolean, userL
   slide.slideNumber = { x: 9.8, y: 7.17, w: 0.5, h: 0.2, fontFace: FONT, fontSize: 9, color: C.muted, align: "right" };
 }
 
+// --- Slide master (the reference's "masque") ------------------------------------------------------
+// Two 1 pt lines with a colour gradient: above the title (x 0.535 -> 10.30, light to dark) and across
+// the whole slide above the footer (y 6.898, dark to light). pptxgenjs cannot draw a gradient line,
+// so each line is a row of thin segments whose colour changes step by step.
+export const MASTER_NAME = "BANNERS";
+const LINE_PT = 1 / 72; // 1 pt in inches
+const LINE_STEPS = 40;
+
+/** Colour at `t` (0..1) between two hex colours, as hex without "#". */
+export function mixColor(from: string, to: string, t: number): string {
+  const ch = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+  return [0, 2, 4]
+    .map((i) => Math.round(ch(from, i) + (ch(to, i) - ch(from, i)) * t).toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
+}
+
+export function gradientLine(x: number, y: number, w: number, from: string, to: string): PptxGenJS.SlideMasterProps["objects"] {
+  const step = w / LINE_STEPS;
+  return Array.from({ length: LINE_STEPS }, (_, i) => {
+    const color = mixColor(from, to, i / (LINE_STEPS - 1));
+    // Each segment overlaps the next one slightly, so no gap shows between them.
+    return { rect: { x: x + i * step, y, w: step + 0.005, h: LINE_PT, fill: { color }, line: { color, width: 0 } } };
+  });
+}
+
+function defineMaster(pptx: PptxGenJS) {
+  pptx.defineSlideMaster({
+    title: MASTER_NAME,
+    background: { color: "FFFFFF" },
+    objects: [
+      ...(gradientLine(0.535, 0.21, 9.764, C.lineLight, C.lineDark) ?? []),
+      ...(gradientLine(0, 6.898, SLIDE.width, C.lineDark, C.lineLight) ?? []),
+    ],
+  });
+}
+
 /** Builds the deck. The caller writes it (browser: blob; tests: nodebuffer). */
 export function buildDeck(pptx: PptxGenJS, input: DeckInput): PptxGenJS {
   pptx.defineLayout({ name: "A4_LANDSCAPE", width: SLIDE.width, height: SLIDE.height });
@@ -160,11 +197,11 @@ export function buildDeck(pptx: PptxGenJS, input: DeckInput): PptxGenJS {
   pptx.company = (USER_COMPANY_NAME || "").replace(/&/g, "&amp;");
   pptx.theme = { headFontFace: FONT, bodyFontFace: FONT };
   const sectorName = SECTOR_SHORT[input.sector] ?? input.sector;
+  defineMaster(pptx);
 
   for (const plan of input.slides) {
-    const slide = pptx.addSlide();
-    slide.background = { color: "FFFFFF" };
-    slide.addText(plan.title, text({ x: 0.53, y: 0.22, w: 9.76, h: 0.44, fontSize: 22, bold: true, color: C.title, margin: 0, valign: "middle" }));
+    const slide = pptx.addSlide({ masterName: MASTER_NAME });
+    slide.addText(plan.title, text({ x: 0.53, y: 0.25, w: 9.76, h: 0.44, fontSize: 22, bold: true, color: C.title, margin: 0, valign: "middle" }));
     slide.addText(plan.subtitle, text({ x: 0.53, y: 0.7, w: 9.76, h: 0.4, fontSize: 18, color: C.subtitle, margin: 0, valign: "top" }));
 
     header(slide, pptx, COL.fund.x, COL.fund.w, [{ text: "Fund name" }]);

@@ -89,6 +89,18 @@ describe("buildDeck", () => {
     expect(texts[0]).toContain("Abenex Capital");
   });
 
+  it("shows a dash in the amount, vintage and ticket cells when the data is missing", async () => {
+    const bare = { ...row("a", 90), profile: profile() };
+    const { texts } = await slidesText([bare], { a: null });
+    expect(texts[0].filter((t) => t === "-")).toHaveLength(3);
+    // Known values are shown as they are, with no dash.
+    const full = { ...row("b", 90), profile: profile({ last_fund_name: "Abenex VI", ticket: { label: "", min_eur_m: 10, max_eur_m: 100, source_type: "base", source_url: "", to_confirm: false } }) };
+    const known = await slidesText([full], { b: null });
+    expect(known.texts[0]).toContain("Abenex VI");
+    expect(known.texts[0]).toContain("€[10-100]m");
+    expect(known.texts[0].filter((t) => t === "-")).toHaveLength(1); // vintage: not in the database
+  });
+
   it("puts the two gradient lines of the reference on a slide master used by every slide", async () => {
     const pptx = buildDeck(new PptxGenJS(), { slides: planSlides([row("a", 90), row("b", 70)]), sector: "healthcare", logos: {}, userLogo: null });
     const zip = await JSZip.loadAsync((await pptx.write({ outputType: "nodebuffer" })) as Buffer);

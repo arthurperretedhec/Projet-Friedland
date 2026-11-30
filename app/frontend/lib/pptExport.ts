@@ -29,6 +29,8 @@ export type DeckInput = {
 };
 
 const FONT = "Arial";
+/** Shown in the amount, vintage and ticket cells when the data is missing (owner's choice, 2026-11-30). */
+export const EMPTY_CELL = "-";
 export const SLIDE = { width: 10.83, height: 7.5 }; // A4 landscape, as the reference
 
 // Columns (x, width), from the reference slide.
@@ -121,9 +123,9 @@ function banner(slide: PptxGenJS.Slide, pptx: PptxGenJS, content: BannerContent,
     });
 
   const cell = { y, h, valign: "middle" as const, align: "center" as const, margin: [3, 0, 3, 0] as [number, number, number, number], fontSize: 9 };
-  slide.addText(content.fundLabel, text({ ...cell, ...COL.amount, color: C.text }));
-  slide.addText("", text({ ...cell, ...COL.vintage, color: C.text })); // vintage: not in the database
-  slide.addText(content.ticket, text({ ...cell, ...COL.ticket, bold: true, color: C.title }));
+  slide.addText(content.fundLabel || EMPTY_CELL, text({ ...cell, ...COL.amount, color: C.text }));
+  slide.addText(EMPTY_CELL, text({ ...cell, ...COL.vintage, color: C.text })); // vintage: not in the database
+  slide.addText(content.ticket || EMPTY_CELL, text({ ...cell, ...COL.ticket, bold: true, color: C.title }));
 
   const column = { y, h, valign: "middle" as const, fontSize: 9, margin: 6 };
   // Text boxes a little narrower than their header, so the two columns never touch.

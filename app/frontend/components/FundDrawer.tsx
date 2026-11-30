@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { BannerPreview } from "@/components/BannerPreview";
+import { ScoreBreakdown } from "@/components/ScoreBreakdown";
 import { type ExcludedCompany, formatRange, humanize, type RankedCompany } from "@/lib/score";
 import { type BannerRow, type FundChoice, fundTicket, ticketSourceLabel } from "@/lib/selection";
 
@@ -84,6 +85,7 @@ export function FundDrawer({ row, sector, company, excluded, choice, onToggle, o
               <h3 id="why-heading" className="label-caps mb-2">
                 Why this score
               </h3>
+              <ScoreBreakdown criteria={company.criteria} />
               <div className="scroll-thin overflow-x-auto">
               <table className="w-full min-w-[560px] text-left text-xs">
                 <thead className="text-[var(--muted)]">

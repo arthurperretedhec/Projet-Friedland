@@ -30,6 +30,16 @@ FOLDER = "naf_lookup"
 _NAF = re.compile(r"^\d{2}\.\d{2}[A-Z]$")
 
 
+def _same_host(website: str, evidence_page: str) -> bool:
+    from urllib.parse import urlsplit
+    a, b = normalize_website(website), normalize_website(evidence_page)
+    if not a or not b:
+        return False
+    return ((urlsplit(a).hostname or "").removeprefix("www.")
+            == (urlsplit(b).hostname or "").removeprefix("www."))
+
+
+
 def load_site_nafs(directory: Path = DATA_DIR) -> dict[str, tuple[str, bool]]:
     """Site normalisé -> (code NAF, vérifié ?), pour les lignes utilisables seulement."""
     found: dict[str, tuple[str, bool]] = {}
@@ -45,8 +55,18 @@ def load_site_nafs(directory: Path = DATA_DIR) -> dict[str, tuple[str, bool]]:
                 source = (row.get("naf_source") or "").strip()
                 if source == "legal_notice" and (row.get("name_check") or "").strip() == "ok":
                     found[site] = (naf, True)
-                elif source == "ai_estimated" and site not in found:
-                    found[site] = (naf, False)
+                elif (source == "website_registry_correlated"
+                      and (row.get("verification_level") or "") == "website_correlated"
+                      and (row.get("website_identity_evidence_url") or "")
+                      and normalize_website(row["company_website"])
+                      and _same_host(row["company_website"], row["website_identity_evidence_url"])):
+                    found[site] = (naf, True)
+                elif source in ("registry_name_exact", "ai_estimated") and site not in found:
+                    if (
+                        source == "ai_estimated"
+                        or (row.get("verification_level") or "") == "name_only"
+                    ):
+                        found[site] = (naf, False)
     return found
 
 

@@ -117,9 +117,10 @@ export function FundDrawer({ row, sector, company, excluded, choice, onToggle, o
                       <td className="py-1.5 pr-2 whitespace-nowrap">
                         {c.label}
                         {c.kind === "eliminatory" && <span className="ml-1 text-[var(--muted)]">(filter)</span>}
+                        {c.bonus && <span className="ml-1 text-[var(--muted)]">(bonus)</span>}
                       </td>
                       <td className={`py-1.5 pr-2 whitespace-nowrap ${c.status === "missing" ? "text-[var(--warn)]" : ""}`}>{c.status_label}</td>
-                      <td className="py-1.5 pr-2 text-right whitespace-nowrap tabular-nums">{c.max_points === null ? "–" : `${c.points ?? 0} / ${c.max_points}`}</td>
+                      <td className="py-1.5 pr-2 text-right whitespace-nowrap tabular-nums">{c.max_points === null ? "–" : `${c.bonus ? "+" : ""}${c.points ?? 0} / ${c.max_points}`}</td>
                       <td className="py-1.5 text-[var(--muted)]">{humanize(c.explanation)}</td>
                     </tr>
                   ))}

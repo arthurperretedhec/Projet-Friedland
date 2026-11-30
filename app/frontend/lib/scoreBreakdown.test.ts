@@ -57,3 +57,18 @@ describe("breakdownLabel", () => {
     );
   });
 });
+
+describe("bonus criterion (G9)", () => {
+  // Spécialiste brasserie (100 sur les critères v2) qui détient une brasserie de même NAF : +15, score plafonné à 100.
+  const withBonus: Criterion[] = [...demea, { ...crit("Proven experience", "graded", "full", 15, 15), bonus: true }];
+  it("marks only the bonus segment and keeps its weight", () => {
+    const segs = scoreSegments(withBonus);
+    expect(segs.map((s) => s.bonus)).toEqual([false, false, false, false, false, true]);
+    expect(segs[5]).toMatchObject({ points: 15, max: 15, fillPct: 100 });
+  });
+  it("says the score is capped for screen readers", () => {
+    expect(breakdownLabel(scoreSegments(withBonus.slice(7)))).toBe(
+      "Score breakdown: Proven experience bonus 15 of 15 (score capped at 100)",
+    );
+  });
+});

@@ -59,21 +59,21 @@ fund-057,HLD Associes SAS,,,,,,HLD is an evergreen investment holding without fi
 fund-058,IDIA Capital Investissement,,,,,,IDIA Capital Investissement invests the Credit Agricole group's own capital; no fund vehicle to record.,2026-11-30,yes
 fund-059,InfraVia Capital Partners SAS,InfraVia European Fund VI,8000,2026,final_close,https://infraviacapital.com/wp-content/uploads/2026/03/PR-InfraVia-Final-Closing-Infrastructure-Fund-6.pdf,"Company press release, March 2026: Fund VI final close at its EUR 8bn hard cap, above the EUR 7bn target.",2026-11-30,no
 fund-060,Initiative & Finance Investissement SA,I&F PME IV,240,,final_close,https://finyear.com/initiative-finance-boucle-son-fonds-pme-iv-a-240-millions-deuros,"Financial press: PME IV final close at a little over EUR 240m, above its EUR 230m target; year not confirmed.",2026-11-30,yes
-fund-061,InnovaFonds,,,,,,,,yes
-fund-062,IRDI SORIDEC SA,,,,,,,,yes
-fund-063,Isatis Capital SAS,,,,,,,,yes
-fund-064,IXO Private Equity,,,,,,,,yes
-fund-065,Keensight Capital SAS,,,,,,,,yes
-fund-066,Latour Capital Management SAS,,,,,,,,yes
-fund-067,LBO France Gestion SAS,,,,,,,,yes
-fund-068,LFPI,,,,,,,,yes
-fund-069,LMBO,,,,,,,,yes
-fund-070,M Capital Partners SAS,,,,,,,,yes
-fund-071,MBO & Co,,,,,,,,yes
-fund-072,Meanings Capital Partners,,,,,,,,yes
-fund-073,Meridiam,,,,,,,,yes
-fund-074,Merieux Equity Partners SAS,,,,,,,,yes
-fund-075,MFGI,,,,,,,,yes
+fund-061,InnovaFonds,Fonds Industrie et Technologies III (FIT 3),215,,final_close,https://www.cfnews.net/L-actualite/LBO/Levee-de-fonds/InnovaFonds-depasse-son-objectif-de-levee-700024,Trade press: third FIT smid-cap fund completed fundraising at EUR 215m after a EUR 140m first closing; year not confirmed.,2026-11-30,yes
+fund-062,IRDI SORIDEC SA,IRDInov 3 / Aelis Innovation 2,,,,https://www.cfnews.net/L-actualite/Capital-developpement/Levee-de-Fonds/Irdi-renouvelle-sa-gamme-en-capital-innovation-433183,Trade press: first closing of two new innovation funds; amounts and year not given in public excerpts.,2026-11-30,yes
+fund-063,Isatis Capital SAS,Isatis Souverainete PME,,,,https://res.cloudinary.com/dbozkenbr/image/upload/Rapport_LEC_2025_Isatis_Capital_VDEF_ctamdh.pdf,Firm's 2025 climate report mentions the launch of Isatis Souverainete PME; size and close not found.,2026-11-30,yes
+fund-064,IXO Private Equity,IXO PME 2,70,2026,first_close,https://www.lejournaldesentreprises.com/breve/ixo-private-equity-leve-70-millions-deuros-pour-son-nouveau-fonds-ixo-pme-2-2135236,"Regional press, Jan 2026: first closing at EUR 70m, target EUR 80m, hard cap EUR 100m; a later article says close to EUR 100m raised.",2026-11-30,yes
+fund-065,Keensight Capital SAS,Keensight Nova VI,2022.5,2023,final_close,https://www.kbra.com/publications/ZfXvMPFK/kbra-assigns-an-a-rating-to-bnp-paribas-participation-in-a-capital-call-facility-to-keensight-nova-vi-a,"Rating agency report: Nova VI final close on 19 Oct 2023 with about EUR 2,022.5m committed.",2026-11-30,yes
+fund-066,Latour Capital Management SAS,Latour Capital small cap fund (debut),,2026,,https://www.goodwinlaw.com/en/news-and-events/news/2026/04/announcements-privateequity-latour-capital-holds-final-close,"Adviser news, April 2026: final close of a Latour Capital fund (reported elsewhere as its debut small cap fund); EUR size not verified. Latour Capital IV closed at EUR 1.2bn in 2024 (Goodwin).",2026-11-30,yes
+fund-067,LBO France Gestion SAS,,,,,,No recent fund size found for LBO France (White Knight IX closed at about EUR 450m in 2017 per Unquote; newer vehicles not found).,2026-11-30,yes
+fund-068,LFPI,,,,,,No recent fund close found for LFPI in public sources.,2026-11-30,yes
+fund-069,LMBO,,,,,,No public fund size or year found for LMBO.,2026-11-30,yes
+fund-070,M Capital Partners SAS,,,,,,No public fund size or year found for M Capital Partners (regional funds; firm AUM figures vary by source).,2026-11-30,yes
+fund-071,MBO & Co,MBO Capital 5,320,2021,final_close,https://www.unquote.com/france/official-record/3025775/mbo-co-closes-fifth-fund-on-eur-320m,"Trade press, Dec 2021: fifth buyout fund closed at EUR 320m. Later Flex and continuation vehicles exist (2025), sizes not confirmed.",2026-11-30,yes
+fund-072,Meanings Capital Partners,Meanings Private Equity Fund IV,300,,first_close,https://www.cfnews.net/L-actualite/LBO/Levee-de-fonds/Meanings-s-approche-du-hard-cap-pour-son-2e-flagship-541753,"Trade press: second flagship had raised about EUR 300m, close to its hard cap, with final close expected within weeks; year not confirmed.",2026-11-30,yes
+fund-073,Meridiam,Meridiam Infrastructure Europe Core Fund,2200,2026,final_close,https://www.proskauer.com/release/proskauer-advises-meridiam-on-closing-of-22-billion-europe-core-fund-and-launch-of-first-fund-dedicated-to-retail-investors,"Adviser news, early 2026: Europe Core Fund closed at EUR 2.2bn. MINA IV closed above USD 1.8bn in Oct 2025.",2026-11-30,yes
+fund-074,Merieux Equity Partners SAS,Merieux Participations 5 (MP5),335,2026,first_close,https://finyear.com/merieux-equity-partners-leve-335me-pour-mp5/,"Financial press, July 2026: MP5 first close at EUR 335m against a EUR 600m target.",2026-11-30,yes
+fund-075,MFGI,,,,,,No public fund size or year found for MFGI.,2026-11-30,yes
 fund-076,Momentum Invest SAS,,,,,,,,yes
 fund-077,Montefiore Investment SAS,,,,,,,,yes
 fund-078,Moringa Partnership SASU,,,,,,,,yes

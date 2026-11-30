@@ -1,0 +1,113 @@
+fund_id,management_company,last_vehicle_name,last_vehicle_size_eur_m,last_vehicle_year,size_type,source_url,source_paraphrase,collected_on,to_confirm
+fund-001,Abenex Capital SAS,Abenex Industries 9.0,150,2026,target,https://www.abenex.com/en/publications/abenex-industries-9-fund-first-closing,"Company news, April 2026: first closing with commitments above half of a EUR 150m target; final size not yet published.",2026-11-30,no
+fund-002,Access Capital Partners Group SA,Access Capital Fund IX (growth buyout fund of funds),375,2022,first_close,https://www.unquote.com/france/official-record/3026585/access-holds-eur-375m-first-close-for-ninth-flagship-fund,Trade press: ninth flagship fund held a EUR 375m first close against an EUR 800m target; no final close found.,2026-11-30,yes
+fund-003,Activa Capital,Activa Capital Fund IV,100,2021,first_close,https://www.unquote.com/france/official-record/3023221/activa-capital-iv-holds-eur100m-first-close,Trade press: fourth fund held a EUR 100m first close (target EUR 200m); final close not found.,2026-11-30,yes
+fund-004,Adagia Partners SAS,Adagia Capital Europe,1100,2023,final_close,https://www.adagiapartners.com/wp-content/uploads/2023/09/Adagia_Final_Closing_PR_v6.pdf,"Company press release, Sept 2023: debut fund closed at about EUR 1.1bn, above target.",2026-11-30,no
+fund-005,Adaxtra Capital SAS,Adaxtra Selection IV,,,,https://www.cfnews.net/L-actualite/Marche-General/Private-equity-retail/Adaxtra-Selection-IV-fait-mouche-529285,Trade press: fourth fund of funds for private clients raised about 25% more than the previous one; no EUR amount or date found.,2026-11-30,yes
+fund-006,Alba Infra Partners Holdco SAS,Alba EOPF II,225,2025,first_close,https://www.proskauer.com/release/proskauer-advises-alba-infra-partners-on-the-first-close-of-alba-eopf-ii,"Adviser press release, Nov 2025: first close of about EUR 225m for the fund itself (EUR 250m with co-investment), target EUR 500m.",2026-11-30,yes
+fund-007,Albarest Partners SAS,Albacap 2,75,2025,first_close,https://podcast.ausha.co/private-equity-vox/edouard-malandrin-albarest-partners-95-d-humain-5-de-finance,Podcast with the founder: second fund had a first close of about EUR 75m in June 2025; CFNews also reported the first close.,2026-11-30,yes
+fund-008,Aldebaran Capital Partners SAS,Aldebaran Transformation Fund I,300,2021,target,https://www.unquote.com/france/official-record/3024546/new-french-gp-aldebaran-holds-first-close-for-debut-fund,"Trade press, July 2021: debut fund held a first close (amount undisclosed) against a EUR 300m target.",2026-11-30,yes
+fund-009,Alpha Associes Conseil SAS - Groupe Alpha,Alpha Private Equity Fund 7,903,2017,final_close,https://www.unquote.com/france/official-record/3005225/alpha-private-equity-closes-apef-7-with-eur903m,"Trade press, June 2017: APEF 7 closed at EUR 903m at hard cap. An eighth fund was reported in fundraising; its size was not found, so this may not be the latest.",2026-11-30,yes
+fund-010,Amethis,Amethis Fund III,406,2026,final_close,https://www.avca.africa/news-insights/member-news/amethis-fund-iii-reaches-final-close-at-eur406mn/,"Company announcement relayed by AVCA, Jan 2026: Fund III final close at EUR 406m.",2026-11-30,no
+fund-011,Andera Partners SCA,Acto V (with parallel fund Andera Dette Privee),1100,2026,final_close,https://www.anderapartners.com/en/andera-partners-announces-the-final-closing-of-acto-v-at-1-1-billion-euros-exceeding-its-hard-cap/,"Company news, early 2026: Acto V closed at EUR 1.1bn, above its EUR 1bn hard cap, including its parallel private debt fund.",2026-11-30,no
+fund-012,Antin Infrastructure Partners SAS,Antin Flagship Fund V,10200,2024,final_close,https://www.antin-ip.com/media/our-news/antin-infrastructure-partners-closes-flagship-fund-v-above-e10-billion-target,"Company news, Dec 2024: Flagship Fund V closed at EUR 10.2bn, above its EUR 10bn target.",2026-11-30,no
+fund-013,Aquiti Gestion,Aquiti Venture Amorcage I,30,,first_close,https://www.lejournaldesentreprises.com/article/avec-le-fonds-aquiti-venture-amorcage-nous-esperons-pouvoir-mener-les-tours-de-table-2104879,"Regional press: seed fund first close at EUR 30m, aiming for EUR 60m; year not confirmed. Earlier NACI I fund had a EUR 62.5m first close (CFNews).",2026-11-30,yes
+fund-014,ArchiMed SAS,MED IV,1500,2026,final_close,https://www.kirkland.com/news/press-release/2026/09/kirkland-advises-archimed-on-final-close-of-oversubscribed-1-5-billion-med-iv-fund,"Adviser press release, Sept 2026: MED IV final close at its EUR 1.5bn hard cap. Previous flagship MED Platform II closed at EUR 3.5bn in 2022.",2026-11-30,yes
+fund-015,Ardian,,,,,,"Multi-strategy firm raising many funds at once; Buyout Fund VIII reported still in fundraising and no single latest close confirmed, so left empty. Buyout Fund VII closed at EUR 7.5bn in 2021 (Unquote).",2026-11-30,yes
+fund-016,AREV Partners,,,,,,,,yes
+fund-017,Argos France SAS,,,,,,,,yes
+fund-018,ARLANE,,,,,,,,yes
+fund-019,Artemis SAS,,,,,,,,yes
+fund-020,Astorg Partners SA,,,,,,,,yes
+fund-021,Azulis Capital SA,,,,,,,,yes
+fund-022,B & Capital SA,,,,,,,,yes
+fund-023,BlackFin Capital Partners SAS,,,,,,,,yes
+fund-024,Bpifrance Investissement SAS,,,,,,,,yes
+fund-025,BTP Capital Investissement SA,,,,,,,,yes
+fund-026,Butler Capital Partners SA,,,,,,,,yes
+fund-027,Capelia SAS,,,,,,,,yes
+fund-028,Capital Croissance,,,,,,,,yes
+fund-029,Capital Export SAS,,,,,,,,yes
+fund-030,Capital Grand Est SAS,,,,,,,,yes
+fund-031,CAPZA,,,,,,,,yes
+fund-032,Caravelle SA,,,,,,,,yes
+fund-033,Cathay Capital Private Equity SAS,,,,,,,,yes
+fund-034,Chequers Capital,,,,,,,,yes
+fund-035,Chevrillon & Associes SCA,,,,,,,,yes
+fund-036,Ciclad,,,,,,,,yes
+fund-037,Credit Mutuel Equity,,,,,,,,yes
+fund-038,DEMEA Agro SAS,,,,,,,,yes
+fund-039,Demea Sustainable Investment SA,,,,,,,,yes
+fund-040,Dentressangle Initiatives SAS,,,,,,,,yes
+fund-041,Ekkio Capital SAS,,,,,,,,yes
+fund-042,Elaia,,,,,,,,yes
+fund-043,Elais Capital SAS,,,,,,,,yes
+fund-044,EMZ Partners SAS,,,,,,,,yes
+fund-045,EPF Partners SA,,,,,,,,yes
+fund-046,Equistone Partners France SAS,,,,,,,,yes
+fund-047,Eurazeo SE,,,,,,,,yes
+fund-048,Evolem SA,,,,,,,,yes
+fund-049,Extendam SA,,,,,,,,yes
+fund-050,Finadvance SA,,,,,,,,yes
+fund-051,FrenchFood Capital SAS,,,,,,,,yes
+fund-052,Galia Gestion SAS,,,,,,,,yes
+fund-053,Galiena Capital SAS,,,,,,,,yes
+fund-054,Groupe IDI,,,,,,,,yes
+fund-055,Groupe Siparex,,,,,,,,yes
+fund-056,Hivest Capital Partners SAS,,,,,,,,yes
+fund-057,HLD Associes SAS,,,,,,,,yes
+fund-058,IDIA Capital Investissement,,,,,,,,yes
+fund-059,InfraVia Capital Partners SAS,,,,,,,,yes
+fund-060,Initiative & Finance Investissement SA,,,,,,,,yes
+fund-061,InnovaFonds,,,,,,,,yes
+fund-062,IRDI SORIDEC SA,,,,,,,,yes
+fund-063,Isatis Capital SAS,,,,,,,,yes
+fund-064,IXO Private Equity,,,,,,,,yes
+fund-065,Keensight Capital SAS,,,,,,,,yes
+fund-066,Latour Capital Management SAS,,,,,,,,yes
+fund-067,LBO France Gestion SAS,,,,,,,,yes
+fund-068,LFPI,,,,,,,,yes
+fund-069,LMBO,,,,,,,,yes
+fund-070,M Capital Partners SAS,,,,,,,,yes
+fund-071,MBO & Co,,,,,,,,yes
+fund-072,Meanings Capital Partners,,,,,,,,yes
+fund-073,Meridiam,,,,,,,,yes
+fund-074,Merieux Equity Partners SAS,,,,,,,,yes
+fund-075,MFGI,,,,,,,,yes
+fund-076,Momentum Invest SAS,,,,,,,,yes
+fund-077,Montefiore Investment SAS,,,,,,,,yes
+fund-078,Moringa Partnership SASU,,,,,,,,yes
+fund-079,Natixis,,,,,,,,yes
+fund-080,Naxicap,,,,,,,,yes
+fund-081,NCI SAS,,,,,,,,yes
+fund-082,NextStage AM SAS,,,,,,,,yes
+fund-083,Nord Croissance SAS,,,,,,,,yes
+fund-084,Ocean Peak Capital,,,,,,,,yes
+fund-085,Omnes Capital SAS,,,,,,,,yes
+fund-086,PAI Partners SAS,,,,,,,,yes
+fund-087,Paluel Marmont Capital SA,,,,,,,,yes
+fund-088,Parquest,,,,,,,,yes
+fund-089,Perceva Capital SAS,,,,,,,,yes
+fund-090,Phillimore Investissement SAS,,,,,,,,yes
+fund-091,Picardie Investissement SA,,,,,,,,yes
+fund-092,Pleiade Investissement,,,,,,,,yes
+fund-093,Qualium Investissement SAS,,,,,,,,yes
+fund-094,RAISE Investissement SAS,,,,,,,,yes
+fund-095,Sagard SAS,,,,,,,,yes
+fund-096,Samfi Invest SAS,,,,,,,,yes
+fund-097,Seven2 SAS,,,,,,,,yes
+fund-098,Societe de Capital-Developpement d'Ile de France - SOCADIF,,,,,,,,yes
+fund-099,Sodero Participations SAS,,,,,,,,yes
+fund-100,Sofipaca,,,,,,,,yes
+fund-101,Sparring Capital SAS,,,,,,,,yes
+fund-102,Tethys SAS,,,,,,,,yes
+fund-103,Tikehau Capital SCA,,,,,,,,yes
+fund-104,Trail Capital SAS,,,,,,,,yes
+fund-105,Truffle Capital,,,,,,,,yes
+fund-106,Turenne Capital Partenaires SASU,,,,,,,,yes
+fund-107,UI Investissement SAS,,,,,,,,yes
+fund-108,Verdoso Investments SA,,,,,,,,yes
+fund-109,Vivalto Partners,,,,,,,,yes
+fund-110,Weinberg Capital Partners,,,,,,,,yes
+fund-111,Wendel SE,,,,,,,,yes
+fund-112,Yotta Capital Partners SAS,,,,,,,,yes

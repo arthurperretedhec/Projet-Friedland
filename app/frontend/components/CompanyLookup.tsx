@@ -17,6 +17,7 @@ type Props = {
   website: string;
   companyName: string;
   onUse: (company: LookupCompany) => void;
+  onClear: () => void;
 };
 
 type State =
@@ -78,7 +79,7 @@ function CompanyCard({ company, onUse }: { company: LookupCompany; onUse: () => 
 }
 
 /** Bouton « Find the company » sous le champ du site web, et la carte à confirmer. */
-export function CompanyLookup({ website, companyName, onUse }: Props) {
+export function CompanyLookup({ website, companyName, onUse, onClear }: Props) {
   const [state, setState] = useState<State>({ kind: "idle" });
 
   const search = async () => {
@@ -98,8 +99,18 @@ export function CompanyLookup({ website, companyName, onUse }: Props) {
     const c = state.company;
     return (
       <p className="mt-1.5 text-xs text-[var(--ok)]" data-testid="lookup-used">
-        Using {displayName(c.name)} · SIREN {formatSiren(c.siren)} · NAF {c.naf_code ?? "unknown"}{" "}
-        <button type="button" className="ml-1 text-[var(--accent-text)] underline" onClick={() => setState({ kind: "idle" })}>
+        Using {displayName(c.name)} · SIREN {formatSiren(c.siren)} · NAF {c.naf_code ?? "unknown"}
+        {c.naf_code && !c.is_holding_code
+          ? " · funds holding a similar company get extra points (G9)"
+          : " · no activity code for G9"}{" "}
+        <button
+          type="button"
+          className="ml-1 text-[var(--accent-text)] underline"
+          onClick={() => {
+            onClear();
+            setState({ kind: "idle" });
+          }}
+        >
           change
         </button>
       </p>

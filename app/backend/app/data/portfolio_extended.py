@@ -50,6 +50,7 @@ class Holding:
     order: int  # position dans le fichier = ordre de la page source
     sector: str | None = None  # code de sectors.csv (ex. FOOD_AGRI)
     sector_by_ai: bool = False  # True = classé par l'IA d'après la description, pas publié
+    website: str | None = None  # site de la société (relie le code NAF, critère G9)
 
 
 def _year(value: str, line: int) -> int | None:
@@ -100,6 +101,7 @@ def load_portfolio_extended(
                     order=line,
                     sector=row["sector"].strip() or None,
                     sector_by_ai=row["sector_by"] == "ai_classified",
+                    website=(row.get("company_website") or "").strip() or None,
                 )
             )
     return MappingProxyType({k: tuple(v) for k, v in by_fund.items()})

@@ -203,11 +203,29 @@ critères actifs, E1 à E4 puis G1, G5 à G8.) `status` : `pass` / `fail` (élim
 `partial` / `none` (noté), `missing`. `other_strategies.rank` est `null` pour une stratégie exclue.
 Le classement complet par stratégie reste disponible (`score_operation_on_base`).
 
-## Proposition G9 « expérience prouvée » (2026-11-30, à valider par Arthur, **pas codée**)
+## G9 « expérience prouvée » (validé pour test le 2026-11-30, codé)
 
-Statut : proposition d'Alexandre Robin, idée d'Antoine, à partir du pilote NAF (`naf-pilot.md`).
-**Rien ne change dans le score** tant qu'Arthur, puis le groupe, ne l'ont pas validée : le moteur,
-`SCORING_CONFIG` et les exemples SC1 à SC12 restent tels quels.
+Statut : idée d'Antoine, proposée par Alexandre Robin à partir du pilote NAF (`naf-pilot.md`).
+Règle et poids **validés pour test le 2026-11-30** ; codés sur la branche `alexandre/g9-engine`.
+On peut revenir en arrière à tout moment (voir « Comment c'est branché »).
+
+### Comment c'est branché
+
+- **Sans code NAF pour la cible, rien ne change** : `SCORING_CONFIG` (critères v2, 40 / 25 / 15 /
+  10 / 10) s'applique, les exemples SC1 à SC12 sont inchangés.
+- Avec un code NAF confirmé (carte « Use this company », hors code de holding), l'écran l'envoie à
+  `POST /api/score` (`naf_code`) et le moteur utilise `SCORING_CONFIG_NAF` (config.py) : critères v2
+  + G9, `config_version` = `2026-11-30-v2-naf`.
+- NAF des participations : fichiers `app/backend/data/naf_lookup/part-*.csv` écrits par
+  `scripts/naf_batch.py`, reliés aux participations par le site web (`app/data/naf_codes.py`). Une
+  ligne compte comme **vérifiée** si `naf_source = legal_notice`, `name_check = ok` et
+  `holding_code` vide ; `ai_estimated` compte pour le domaine seulement. Relire une ligne
+  `to_check` et la passer à `ok`, ou remplacer un code de holding par le vrai code (et vider
+  `holding_code`), suffit pour qu'elle compte au prochain démarrage.
+- Participations **actuelles** seulement (le chargeur de portfolio_extended.csv ne garde que
+  `held…`) et en **equity** : les sorties ne comptent pas encore, contrairement à la règle ci-dessous.
+- Retour en arrière : ne plus envoyer `naf_code` (ScreeningForm.tsx), ou supprimer
+  `SCORING_CONFIG_NAF`.
 
 ### Pourquoi
 
@@ -220,8 +238,8 @@ les participations.
 ### Règle proposée
 
 On compare le NAF de la cible aux NAF des participations de la stratégie (`portfolio_extended.csv`,
-lien par `strategy_id`), en participations equity seulement, en portefeuille ou cédées (une sortie
-prouve aussi l'expérience).
+lien par `fund_id`), en participations equity seulement, actuelles (les sorties prouveraient
+aussi l'expérience : à ajouter quand le chargeur les gardera).
 
 | Résultat | Part des points | Condition |
 |---|---|---|
@@ -233,12 +251,11 @@ prouve aussi l'expérience).
   ignorés des deux côtés (cible et participations).
 - Le NAF de la cible vient de la recherche par site web (ci-dessous), confirmée par l'utilisateur, ou
   d'une saisie manuelle.
-- **Donnée manquante : exception à proposer.** La règle générale donne 50 % quand une donnée manque.
-  Ici, elle donnerait 7,5 points à un fonds sans aucun NAF connu, plus qu'à un fonds dont on connaît les
-  participations et qui n'a rien de comparable (0). **Proposition : G9 est un bonus.** Sans NAF de la
-  cible, G9 est désactivé pour cette recherche (les autres poids sont ramenés sur 100, comme un critère
-  désactivé) ; sans NAF sur les participations d'un fonds, il a 0, sans compter de donnée manquante
-  dans l'indice de confiance.
+- **Donnée manquante : G9 est un bonus.** La règle générale donne 50 % quand une donnée manque ;
+  ici elle donnerait 7,5 points à un fonds sans aucun NAF connu, plus qu'à un fonds dont on connaît
+  les participations et qui n'a rien de comparable (0). Donc : sans NAF de la cible, G9 ne
+  s'applique pas (critères v2 inchangés) ; sans NAF sur les participations d'un fonds, G9 = 0, sans
+  compter de donnée manquante dans l'indice de confiance.
 
 ### Poids proposés (total 100)
 
@@ -254,7 +271,7 @@ prouve aussi l'expérience).
 G1 baisse parce que G9 mesure une partie de la même chose, en plus précis ; G8 parce que
 `transaction_modifiers` est souvent absent ou déclaratif.
 
-### Exemples calculés à la main
+### Exemples calculés à la main (testés : `tests/test_g9_proven_experience.py`, SC13)
 
 Cible : brasserie, NAF `11.05Z`, secteur `food_beverage`, LBO primaire majoritaire en France.
 
@@ -298,11 +315,22 @@ Construite le 2026-11-30 sur la branche `alexandre/naf-scoring`, **pour test loc
   résultat ; 1 à 6 secondes par site. Erreurs connues : un site publié par une autre société
   (CO2 Winery → W Platform), un code de holding (Arlettie, signalé).
 
-### Questions pour Arthur
+### Essai sur la vraie base (2026-11-30, données de test non enregistrées)
 
-1. Accord sur la règle (classe 100 %, division 50 %) et sur « G9 bonus » pour les données manquantes ?
-2. Poids : 15 pris sur G1 (40 → 30) et G8 (10 → 5), ou une autre répartition ?
-3. Garde-t-on la recherche par site pour le rendu (activée), ou seulement en démonstration locale ?
+Échantillon : `naf_batch.py --part 1/4`, 261 sites → 164 NAF lus, **99 utilisables** (nom vérifié,
+pas de holding) ; 23 stratégies sur 145 ont au moins une participation avec un NAF. Cible : LBO
+primaire majoritaire, food & beverage, VE 60, ticket 15, NAF 10.82Z (chocolaterie).
+- DEMEA Agro reste 1er (92,5) avec G9 complet : détient Vincent Guerlais (10.82Z).
+- Ardian passe du 10e au **3e** (75) : My Pie (10.89Z) et Cérélia (10.71A), même domaine.
+- **Effet de bord à décider** : tant que peu de participations ont un NAF, la plupart des fonds ont
+  G9 = 0 et perdent les 10 points retirés à G1 (et 5 à G8 s'ils affichent la spécialité). Les scores
+  baissent donc pour presque tous (Amethis 90 → 77,5) et le Tier 1 (≥ 80) se vide. Pistes : remplir
+  plus de NAF avant d'activer, ou revoir les seuils des tiers quand un NAF est donné.
+
+### Questions encore ouvertes
+
+1. Garde-t-on la recherche par site pour le rendu (activée), ou seulement en démonstration locale ?
+2. Effet sur les tiers (ci-dessus) : accepter, ou revoir les seuils avec NAF ?
 
 ## Route d'API POST /api/score (pour l'interface, Antoine)
 

@@ -204,7 +204,7 @@ STATUS_LABELS: dict[str, str] = {
     "pass": "Criterion met",
     "fail": "Eliminatory criterion not met",
     "full": "Full match",
-    "partial": "Correspondance partielle",
+    "partial": "Partial match",
     "none": "No match",
     "missing": "Missing data",
 }

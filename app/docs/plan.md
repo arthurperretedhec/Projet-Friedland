@@ -56,7 +56,7 @@ members are still to plan.
 | 2026-11-29 | 15+ | Reconciled the financial rescue kit and WIP with PRs #13 and #18. Display now shares the scoring ticket selection. | See [financial coverage v3](financial-coverage-v3.md). | Conflicting published ranges remain listed in the report. |
 
 | 2026-11-29 | 15+ | Review fixes: left Astorg’s EV maximum open, preserved ticket precision and qualified non-public sources. Reconciled the public evidence register. | See [financial coverage v3](financial-coverage-v3.md). | Initiative & Finance EV discrepancy documented. |
-| 2026-11-29 | 15+ | About Us page redesign (Antoine): hero with a value proposition and four sourced key figures (112 management companies, 153 strategies, 1,000 portfolio companies, 9 scoring criteria) replacing the "Founded in 2026 · EDHEC" banner; cleaner founder cards (no index badge, no "Co-founder" line, no GitHub link). Photos unchanged. | `npm run verify` 8/8; screenshots at 1440 and 390 px inspected. | Antoine's role text to confirm. |
+| 2026-11-29 | 15+ | Fund panel wording (Antoine): the "partial" result label was still in French ("Correspondance partielle" → "Partial match"); the engine's raw codes in score explanations (fund types such as BUYOUT, buyer roles such as CONTROL_NOT_VERIFIED, regions such as Ile_de_France, buy_and_build, geography_tags / transaction_modifiers) are now translated at display time by `humanize()` in `lib/score.ts`. Engine unchanged. | New tests written before the fix (1 pytest, 1 vitest), both failing first; `npm run verify` 8/8; fund panel screenshot inspected | none |
 
 ## Known problems and open questions
 

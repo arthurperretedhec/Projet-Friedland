@@ -31,10 +31,16 @@ import {
 const control =
   "border-0 border-b border-[var(--border-strong)] bg-[var(--border-light)] px-2.5 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus)]";
 
+// Une seule teinte, de la plus forte (Tier 1) à la plus discrète (Tier 3) : voir globals.css.
 const TIER_TONE: Record<Tier, string> = {
-  1: "bg-[var(--accent)] text-white",
-  2: "border border-[var(--accent)] text-[var(--accent)]",
-  3: "bg-[var(--surface-2)] text-[var(--muted)]",
+  1: "bg-[var(--tier1-bg)] text-[var(--tier1-text)]",
+  2: "bg-[var(--tier2-bg)] text-[var(--tier2-text)]",
+  3: "bg-[var(--tier3-bg)] text-[var(--tier3-text)]",
+};
+const TIER_BAR: Record<Tier, string> = {
+  1: "bg-[var(--tier1-bar)]",
+  2: "bg-[var(--tier2-bar)]",
+  3: "bg-[var(--tier3-bar)]",
 };
 
 function TierBadge({ score }: { score: number }) {
@@ -51,7 +57,7 @@ function ScoreBar({ score }: { score: number }) {
     <div className="flex items-center gap-2">
       <span className="w-9 text-right font-semibold tabular-nums">{score.toLocaleString("en-GB")}</span>
       <div className="hidden h-1 w-14 rounded bg-[var(--border)] sm:block" aria-hidden="true">
-        <div className="h-1 rounded bg-[var(--accent)]" style={{ width: `${Math.min(100, Math.max(0, score))}%` }} />
+        <div className={`h-1 rounded ${TIER_BAR[tierOf(score)]}`} style={{ width: `${Math.min(100, Math.max(0, score))}%` }} />
       </div>
     </div>
   );
@@ -282,16 +288,19 @@ export function RankingResults({ data, website = "", sector }: { data: ScoreResp
                 </tr>
               </thead>
               <tbody>
-                {shown.map((c, i) => {
+                {shown.map((c) => {
                   const choice = selection[c.fund_id] ?? { included: false, starred: false };
                   return (
                     <tr
                       key={c.fund_id}
                       data-testid="ranking-row"
                       onClick={() => setOpen(c.fund_id)}
-                      className={`cursor-pointer border-t border-[var(--border)] align-middle hover:bg-[var(--accent-soft)] ${i % 2 ? "bg-[#fafbfd]" : "bg-white"}`}
+                      className={`cursor-pointer border-t border-[var(--border)] align-middle ${choice.included ? "bg-[var(--row-selected)]" : "bg-white hover:bg-[var(--row-hover)]"}`}
                     >
-                      <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
+                      <td
+                        className={`border-l-[3px] px-3 py-2 ${choice.included ? "border-l-[var(--accent)]" : "border-l-transparent"}`}
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <input
                           type="checkbox"
                           aria-label={`Include ${c.management_company ?? c.fund_id} in the PowerPoint`}
@@ -325,7 +334,11 @@ export function RankingResults({ data, website = "", sector }: { data: ScoreResp
                       </td>
                       <td className="hidden px-2 py-2 text-xs lg:table-cell">
                         {CONFIDENCE_LABELS[c.confidence.level] ?? c.confidence.level}
-                        {c.warnings.length > 0 && <span className="ml-1 text-[var(--warn)]">· {c.warnings.length} to check</span>}
+                        {c.warnings.length > 0 && (
+                          <span className="ml-1.5 inline-block bg-[var(--warn-bg)] px-1.5 py-0.5 font-medium text-[var(--warn-text)]">
+                            {c.warnings.length} to check
+                          </span>
+                        )}
                       </td>
                     </tr>
                   );

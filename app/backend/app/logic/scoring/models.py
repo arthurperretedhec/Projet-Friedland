@@ -195,6 +195,9 @@ class CriterionConfig(BaseModel):
     weight: float | None = None
     params: dict[str, float] = Field(default_factory=dict)
     description: str = ""
+    # Critère bonus : ses points s'ajoutent aux 100 des autres critères notés (le score reste
+    # plafonné à 100) ; son poids ne compte pas dans le total de 100.
+    bonus: bool = False
 
 
 class ScoringConfig(BaseModel):
@@ -244,6 +247,8 @@ class CriterionResult(BaseModel):
     points: float | None
     max_points: float | None
     explanation: str
+    # Critère bonus (G9) : points en plus des 100, score plafonné à 100.
+    bonus: bool = False
 
 
 ConfidenceLevel = Literal["high", "medium", "low"]

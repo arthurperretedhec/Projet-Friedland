@@ -315,14 +315,14 @@ SCORING_CONFIG = {
 # confirmée, hors code de holding). Sans NAF, SCORING_CONFIG s'applique : les classements actuels
 # ne changent pas. Pour revenir en arrière : ne plus envoyer `naf_code` (ou supprimer ce bloc).
 def _naf_config() -> dict:
+    """Critères v2 inchangés (40 / 25 / 15 / 10 / 10) + G9 en bonus : jusqu'à +15 points, score
+    plafonné à 100. Les ex æquo à 100 sont départagés par les points de G9."""
     import copy
 
     config = copy.deepcopy(SCORING_CONFIG)
-    config["version"] = "2026-11-30-v2-naf"
-    weights = {"G1": 30, "G8": 5}
-    for criterion in config["graded"]:
-        if criterion["id"] in weights:
-            criterion["weight"] = weights[criterion["id"]]
+    config["version"] = "2026-11-30-v2-naf-bonus"
+    # Départage : 1. score, 2. données manquantes, 3. points de G9, 4. qualité de source.
+    config["tie_break_criterion"] = "G9"
     config["graded"].insert(
         5,
         {
@@ -331,15 +331,16 @@ def _naf_config() -> dict:
             "label": "Proven experience",
             "enabled": True,
             "weight": 15,
+            "bonus": True,
             "params": {
                 # Part des points quand une participation est du même domaine (2 premiers chiffres
                 # du NAF) sans être de la même activité (4 chiffres).
                 "division_ratio": 0.5,
             },
             "description": (
-                "100 % si le fonds détient une participation de même activité NAF (4 chiffres, "
-                "code vérifié), 50 % si même domaine (2 chiffres), sinon 0. Bonus : aucun NAF "
-                "connu = 0, jamais « donnée manquante »."
+                "Bonus : +15 si le fonds détient une participation de même activité NAF "
+                "(4 chiffres, code vérifié), +7,5 si même domaine (2 chiffres), sinon 0. Score "
+                "plafonné à 100. Aucun NAF connu = 0, jamais « donnée manquante »."
             ),
         },
     )

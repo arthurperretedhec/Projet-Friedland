@@ -10,11 +10,14 @@ export type ScoreSegment = {
   fillPct: number;
   /** Points donnés par la règle neutre (donnée manquante), pas par une donnée vérifiée. */
   estimated: boolean;
+  /** Bonus (G9) : s'ajoute aux 100 points des autres critères, le score reste plafonné à 100. */
+  bonus: boolean;
 };
 
 /**
- * Critères notés dans l'ordre du moteur. La largeur de chaque case est son poids (sur 100) ; la somme
- * des points est le score du fonds. Les filtres (critères éliminatoires) n'ont pas de points.
+ * Critères notés dans l'ordre du moteur. La largeur de chaque case est son poids ; la somme des points
+ * est le score du fonds (plafonné à 100 quand un bonus s'y ajoute). Les filtres (critères
+ * éliminatoires) n'ont pas de points.
  */
 export function scoreSegments(criteria: Criterion[]): ScoreSegment[] {
   return criteria
@@ -29,12 +32,16 @@ export function scoreSegments(criteria: Criterion[]): ScoreSegment[] {
         max,
         fillPct: Math.min(100, Math.max(0, (points / max) * 100)),
         estimated: c.status === "missing",
+        bonus: c.bonus === true,
       };
     });
 }
 
 /** Texte lu par un lecteur d'écran à la place de la barre. */
 export function breakdownLabel(segments: ScoreSegment[]): string {
-  const parts = segments.map((s) => `${s.label} ${s.points} of ${s.max}${s.estimated ? " (estimated, missing data)" : ""}`);
-  return `Score breakdown: ${parts.join(", ")}`;
+  const parts = segments.map(
+    (s) => `${s.label}${s.bonus ? " bonus" : ""} ${s.points} of ${s.max}${s.estimated ? " (estimated, missing data)" : ""}`,
+  );
+  const cap = segments.some((s) => s.bonus) ? " (score capped at 100)" : "";
+  return `Score breakdown: ${parts.join(", ")}${cap}`;
 }

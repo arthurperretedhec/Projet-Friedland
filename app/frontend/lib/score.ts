@@ -243,6 +243,8 @@ export type Criterion = {
   points: number | null;
   max_points: number | null;
   explanation: string;
+  /** Critère bonus (G9) : points en plus des 100, score plafonné à 100. Absent = false. */
+  bonus?: boolean;
 };
 
 export type Investment = {

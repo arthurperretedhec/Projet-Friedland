@@ -115,3 +115,30 @@ otherwise blank (counts as France in the banners).
 | fund-005, 031 | Adaxtra, CAPZA | Sites still in maintenance on 2026-11-30. |
 | fund-024 | Bpifrance | No list on the website. |
 | fund-035 | Chevrillon | Waits for the confidential list. |
+## Batch 7, lot 2 (2026-11-30, Antoine Rossignol with Claude Code)
+
+Branch `antoine/holdings-batch-7-lot2` (stacked on lot 1). Same method: official websites only, current holdings only.
+
+| fund_id | Fund | Added | Where the data is | Notes |
+|---|---|---|---|---|
+| fund-040 | Dentressangle Initiatives | 11 | https://www.dentressangle.com/fr/dentressanglecapital/ : "Nos participations majoritaires" vs "Nos participations cédées" (6, left out); one page per company: head office, year | Teklynx has no page yet (404): name and activity from the list, no year. |
+| fund-052 | Galia Gestion | 38 | https://galia-gestion.com/nos-participations-actuelles with the "Portefeuille = Active" filter (99 "Cédée" left out); each card opens a panel: website, operation, sector, entry year, activity | Country only when the text says "français(e)". |
+| fund-060 | Initiative & Finance | 42 | https://www.initiative-finance.com/investissements/ with the "Actifs" filter (50 "Cédés" left out); one page per company: date, operation, region, sector | CSD Ingénieurs = Switzerland, Distec = "Benelux; France" (from the text). |
+
+Skipped in lot 2: fund-049 Extendam (hotel assets, and the page says "liste non exhaustive, certains actifs peuvent
+avoir été cédés" without saying which), fund-062 IRDI SORIDEC (199 companies "accompagnées depuis sa création",
+current and exited mixed with no status).
+
+## Batch 7, lot 3 (2026-11-30, Antoine Rossignol with Claude Code)
+
+Branch `antoine/holdings-batch-7-lot3`. Same method: official websites only, current holdings only.
+
+| fund_id | Fund | Added | Where the data is | Notes |
+|---|---|---|---|---|
+| fund-063 | Isatis Capital SAS | 32 | https://isatis-capital.fr/nos-participations, "en portefeuille" view (the "cédées" view left out); each card opens a panel: investment date, activity, location | Location is a French region or city, so country = France and region from it. Sector label = Isatis theme (Digital, Ingénierie, Santé). |
+| fund-064 | IXO Private Equity | 48 | https://www.ixope.fr/portefeuille/ (9 pages): each card carries a status, "actif" kept, 28 "cédé" left out; one page per company: activity, revenue, minority or majority stake | No entry year or country published: left blank (all are regional French SMEs, none manifestly foreign). Gate Finance and La Barrière Automatique are both listed by IXO (holding and operating company, different IXO funds): both kept as published. |
+| fund-068 | LFPI | 21 | https://private-equity.lfpi.fr/participations/ with the "En portefeuille" filter (11 "Cédée" left out); each card: expertise, acquisition date, revenue, website | 6 holdings are "Dette Privée" (Saal Digital, Marle, Krongaard, Crouzet, Agora Technologies, Vertbaudet): instrument = `debt`, so they do not appear in the banner columns. Saal Digital and Krongaard = Germany, Wilink = Belgium (text). Snadec has only a name, revenue and website: no description, no sector. |
+| fund-071 | MBO & Co | 22 | https://mbo.plus/fr/community-fr/ ("Nos sociétés en portefeuille", grouped Buyout / Flex / Buy&Build); one page per company | No entry year published. Country only when the text places the company in France; BHD = "France; Netherlands". |
+
+Skipped in lot 3: fund-070 M Capital Partners SAS (the site gives only "200 entreprises accompagnées" and a few
+testimonials, no portfolio list).

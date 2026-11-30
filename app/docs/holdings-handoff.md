@@ -41,7 +41,7 @@ go here: the app's "Construction & real estate" maps to it).
 | fund-020 | Astorg | 35 | https://www.astorg.com/our-portfolio (click "Load more" until the end; each page says IN PORTFOLIO + "YYYY ENTRY INTO PORTFOLIO" + head office) | 77 companies in total, 36 in portfolio; Normec appears twice (keep one). |
 | fund-025 | BTP Capital Investissement | 33 | https://www.btpki.fr/nos-participations (each "Voir plus" opens a pop-up: sector, entry year, French département, description) | All France. Building works → `REAL_ESTATE_HOSPITALITY`; materials makers → `INDUSTRIALS`; software (Keepeo, Teamoty, Atline) → `TECH_SOFTWARE`. |
 | fund-041 | Ekkio Capital | 17 | https://ekkio.com/investissements, filter "Entreprise en portefeuille" (17 companies); one page per company | Do **not** trust the pages alone: Ivalis and Paris Experience Group have no exit date but are not in the filter. |
-| fund-035 | Chevrillon & Associés | 7 | https://www.groupechevrillon.com/investissements/ ("Participations actuelles") | No years on the list. One current holding is on the confidential list: leave it out (8 listed, 7 to add). |
+| fund-035 | Chevrillon & Associés | 7 | https://www.groupechevrillon.com/investissements/ ("Participations actuelles") | **Done 2026-11-30** (see "Chevrillon" below): the owner checked the current list against the confidential list and cleared all 14 holdings. |
 
 ### Data still to fetch
 
@@ -82,8 +82,8 @@ Still to do (batch 7 order): fund-040 Dentressangle, 049 Extendam, 052 Galia, 06
 SORIDEC, 063 Isatis, 064 IXO, 068 LFPI, 070 M Capital, 071 MBO & Co, 072 Meanings, 091 Picardie Investissement,
 095 Sagard, 097 Seven2, 102 Tethys, 106 Turenne, 109 Vivalto, 111 Wendel, 103 Tikehau, 013 Aquiti, 023 BlackFin,
 030 Capital Grand Est, 033 Cathay, 042 Elaia, 006 Alba Infra, 059 InfraVia, 073 Meridiam; without a website in the
-base: 043 Elaïs, 078 Moringa, 083 Nord Croissance, 090 Phillimore, 112 Yotta. fund-035 Chevrillon waits for the
-confidential list.
+base: 043 Elaïs, 078 Moringa, 083 Nord Croissance, 090 Phillimore, 112 Yotta. fund-035 Chevrillon: done
+2026-11-30 (see "Chevrillon" below).
 
 ## Batch 8, lot 1 (2026-11-30, Alexandre Robin with Claude Code)
 
@@ -132,7 +132,15 @@ Branch `alexandre/holdings-batch-8-lot3`. 47 rows.
 | fund_id | Fund | Why |
 |---|---|---|
 | fund-024 | Bpifrance | bpifrance.fr / bpifrance.com publish no list of portfolio companies (only the investor area and the funds-of-funds portal). |
-| fund-035 | Chevrillon | Site found (https://www.groupechevrillon.com/investissements/ : 8 "participations actuelles" + 6 "capital venture"); rows prepared but **not added** until the confidential list is checked. |
+
+## Chevrillon (2026-11-30, Alexandre Robin with Claude Code)
+
+Branch `alexandre/holdings-chevrillon`. 14 rows, added after the owner checked them against the confidential list
+(none of them is on it).
+
+| fund_id | Fund | Added | Where the data is | Notes |
+|---|---|---|---|---|
+| fund-035 | Chevrillon | 14 | https://www.groupechevrillon.com/investissements/ : sections "Participations actuelles" (8) and "Capital Venture" (6); one page per company: year of investment, location, activity | "Participations historiques" (sold) and the 1992 minority stakes (Ubisoft, Vilmorin…) left out. Descriptions translated from French. Country only when the page states it (BCI = United States, ISG = International). |
 
 ## Batch 7, lot 2 (2026-11-30, Antoine Rossignol with Claude Code)
 

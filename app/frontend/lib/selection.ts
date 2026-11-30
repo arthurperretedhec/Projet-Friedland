@@ -124,6 +124,29 @@ const SOURCE_LABELS: Record<string, string> = {
   web: "Web research",
 };
 
+/** 550 -> « €550m » ; 1100 -> « €1.1bn » ; 10200 -> « €10.2bn ». */
+export function fundSize(eurM: number): string {
+  if (eurM >= 1000) return `€${(eurM / 1000).toLocaleString("en-GB", { maximumFractionDigits: 1 })}bn`;
+  return `€${eurM.toLocaleString("en-GB", { maximumFractionDigits: 1 })}m`;
+}
+
+const SIZE_NOTES: Record<string, string> = { first_close: "first close", target: "target" };
+
+/** Cellule « Amount » du bandeau : taille du dernier fonds, son nom, et ce que mesure la taille. */
+export function fundAmount(profile: FundProfile): { amount: string | null; name: string | null; note: string | null } {
+  const v = profile.last_vehicle;
+  return {
+    amount: v?.size_eur_m != null ? fundSize(v.size_eur_m) : null,
+    name: v?.name ?? profile.last_fund_name ?? null,
+    note: v?.size_eur_m != null && v.size_type ? (SIZE_NOTES[v.size_type] ?? null) : null,
+  };
+}
+
+/** Cellule « Vintage » : année du dernier fonds levé. */
+export function fundVintage(profile: FundProfile): string | null {
+  return profile.last_vehicle?.year != null ? String(profile.last_vehicle.year) : null;
+}
+
 /** Ticket selected by the scoring API, before tolerance. */
 export function fundTicket(profile: FundProfile): string | null {
   const t = profile.ticket;

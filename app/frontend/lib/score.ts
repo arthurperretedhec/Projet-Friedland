@@ -276,6 +276,17 @@ export type FundProfile = {
   logo_white?: boolean; // logo blanc : affiché en noir
   logo_verified?: boolean; // annuaire France Invest (sinon site du fonds, non vérifié)
   ticket?: TicketInfo | null; // tickets file; null = unknown
+  last_vehicle?: LastVehicle | null; // last fund raised by the firm (fund_vehicles.csv); null = unknown
+};
+
+/** Dernier fonds levé par la société de gestion (data/fund_vehicles.csv). */
+export type LastVehicle = {
+  name: string | null;
+  size_eur_m: number | null;
+  year: number | null;
+  size_type: "final_close" | "first_close" | "target" | null;
+  source_url: string | null;
+  to_confirm: boolean; // trade press, to check before sending
 };
 
 export type RankedCompany = {

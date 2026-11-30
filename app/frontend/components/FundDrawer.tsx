@@ -72,6 +72,21 @@ export function FundDrawer({ row, sector, company, excluded, choice, onToggle, o
               PowerPoint banner preview
             </h3>
             <BannerPreview row={{ ...row, starred: choice.starred }} sector={sector} />
+            {p.last_vehicle?.to_confirm && (
+              <p className="mt-2 text-xs text-[var(--muted)]">
+                Fund size and vintage from the trade press, to check before sending
+                {p.last_vehicle.source_url && (
+                  <>
+                    {" "}(
+                    <a href={p.last_vehicle.source_url} target="_blank" rel="noreferrer" className="underline">
+                      source
+                    </a>
+                    )
+                  </>
+                )}
+                .
+              </p>
+            )}
             {p.logo_url && !p.logo_verified && (
               <p className="mt-2 text-xs text-[var(--muted)]">Logo from a public source (fund website or directory), to check.</p>
             )}

@@ -7,7 +7,7 @@
 // (excluded by the engine, so without a score) come last, in an "Other funds" group.
 
 import { tierOf, type Tier } from "./score";
-import { type BannerRow, fundTicket, investmentText } from "./selection";
+import { type BannerRow, fundAmount, fundTicket, fundVintage, investmentText } from "./selection";
 
 export const FUNDS_PER_SLIDE = 3;
 export const HOLDINGS_PER_COLUMN = 3; // same as the preview (BannerPreview)
@@ -60,7 +60,10 @@ export type HoldingLine = { name: string; year: number | null; text: string | nu
 export type BannerContent = {
   fundId: string;
   fundName: string;
+  amount: string; // size of the last fund raised, e.g. "€550m"; "" when unknown
+  amountNote: string; // "first close" or "target" when the size is not a final close; else ""
   fundLabel: string; // fund (vehicle) name under the amount; "" when unknown
+  vintage: string; // year of the last fund raised; "" when unknown
   ticket: string; // "" when unknown
   starred: boolean;
   logoUrl: string | null;
@@ -88,10 +91,14 @@ const lines = (items: BannerRow["profile"]["sector_investments"]): HoldingLine[]
 /** Texts of one banner, taken from the same helpers as the preview. Missing data stays empty. */
 export function bannerContent(row: BannerRow): BannerContent {
   const p = row.profile;
+  const amount = fundAmount(p);
   return {
     fundId: row.fundId,
     fundName: row.fundName,
-    fundLabel: p.last_fund_name ?? "",
+    amount: amount.amount ?? "",
+    amountNote: amount.note ?? "",
+    fundLabel: amount.name ?? "",
+    vintage: fundVintage(p) ?? "",
     ticket: fundTicket(p) ?? "",
     starred: row.starred,
     logoUrl: logoSource(row.fundId, p.logo_url),

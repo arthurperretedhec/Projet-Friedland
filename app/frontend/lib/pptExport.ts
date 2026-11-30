@@ -86,6 +86,18 @@ function holdingRuns(items: HoldingLine[], empty: string): PptxGenJS.TextProps[]
   });
 }
 
+/** Amount cell, as in the reference: size bold underlined, then the fund's name (and "first close"
+ * or "target" when the size is not the final one). Nothing known: the empty-cell mark. */
+export function amountRuns(content: BannerContent): PptxGenJS.TextProps[] {
+  const lines: PptxGenJS.TextProps[] = [];
+  if (content.amount)
+    lines.push({ text: content.amount, options: { bold: true, underline: { style: "sng" }, color: C.title } });
+  if (content.fundLabel) lines.push({ text: content.fundLabel, options: { color: C.text } });
+  if (content.amountNote) lines.push({ text: `(${content.amountNote})`, options: { color: C.text, italic: true } });
+  if (lines.length === 0) return [{ text: EMPTY_CELL }];
+  return lines.map((line, i) => ({ ...line, options: { ...line.options, breakLine: i < lines.length - 1 } }));
+}
+
 /** Fund name without its legal form, as in the preview ("Abenex Capital SAS" -> "Abenex Capital"). */
 export function shortName(name: string): string {
   return name.replace(/\b(SAS|SA|SCA|S\.A\.)\b/g, "").replace(/\s+/g, " ").trim();
@@ -123,8 +135,8 @@ function banner(slide: PptxGenJS.Slide, pptx: PptxGenJS, content: BannerContent,
     });
 
   const cell = { y, h, valign: "middle" as const, align: "center" as const, margin: [3, 0, 3, 0] as [number, number, number, number], fontSize: 9 };
-  slide.addText(content.fundLabel || EMPTY_CELL, text({ ...cell, ...COL.amount, color: C.text }));
-  slide.addText(EMPTY_CELL, text({ ...cell, ...COL.vintage, color: C.text })); // vintage: not in the database
+  slide.addText(amountRuns(content), text({ ...cell, ...COL.amount, color: C.text }));
+  slide.addText(content.vintage || EMPTY_CELL, text({ ...cell, ...COL.vintage, color: C.text }));
   slide.addText(content.ticket || EMPTY_CELL, text({ ...cell, ...COL.ticket, bold: true, color: C.title }));
 
   const column = { y, h, valign: "middle" as const, fontSize: 9, margin: 6 };

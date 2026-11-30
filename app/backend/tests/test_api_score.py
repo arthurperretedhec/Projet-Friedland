@@ -354,6 +354,15 @@ def test_each_company_carries_the_published_profile_of_its_best_strategy(client)
         "to_confirm": False,
     }
     assert profile.pop("holdings_collected") is True
+    # data/fund_vehicles.csv, ligne 2 (lue à la main) : objectif de 150 M€, 2026, site d'Abenex.
+    assert profile.pop("last_vehicle") == {
+        "name": "Abenex Industries 9.0",
+        "size_eur_m": 150,
+        "year": 2026,
+        "size_type": "target",
+        "source_url": "https://www.abenex.com/en/publications/abenex-industries-9-fund-first-closing",
+        "to_confirm": False,
+    }
     assert profile == {
         "website": "https://www.abenex.com/en",
         "source_url": "https://www.abenex.com/en/publications/abenex-industries-9-fund-first-closing",
@@ -476,3 +485,16 @@ def test_argos_climate_applies_tolerance_to_the_public_ticket(client, ticket, ex
     assert response.status_code == 200
     excluded_ids = {row["strategy_id"] for row in response.json()["excluded"]}
     assert ("str-argos-climate" in excluded_ids) == excluded
+
+
+# --- Dernier fonds levé (data/fund_vehicles.csv), bandeau « Amount » / « Vintage » -------------
+
+
+def test_profile_has_no_last_vehicle_when_nothing_is_public(client):
+    # Une ligne sans taille ni année (rien de public) ne crée pas de « dernier fonds » vide.
+    base = app.state.scoring_base
+    empty = [f for f, v in base.vehicles.items() if v.size_eur_m is None and v.year is None]
+    assert empty, "fund_vehicles.csv should keep some rows empty on purpose"
+    sid = next(s for s, row in base.data.strategies.items() if str(row["fund_id"]) == empty[0])
+    profile = score_module.fund_profile(base.data, sid, vehicles=base.vehicles)
+    assert profile.last_vehicle is None

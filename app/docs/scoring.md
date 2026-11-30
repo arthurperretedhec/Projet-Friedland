@@ -67,9 +67,10 @@ la société n'a de tickets que pour d'autres stratégies (dont Sodero Transmiss
 Equity) et 23 dont la société n'a aucun ticket.
 
 **Effet sur le cas test commun** (LBO primaire, agroalimentaire, majoritaire) : Tier 1 (≥ 80) à
-VE 60 / ticket 25 : 9 sociétés ; à VE 200 / ticket 80 : 5 (identique à l'écran et sur la base
+VE 60 / ticket 25 : 9 sociétés ; à VE 200 / ticket 80 : 4 (identique à l'écran et sur la base
 complète : aucune des sociétés concernées n'est dans `screening_exclusions.csv`). ARLANE (max 20), I&F PME (20), MBO+
-Buyout (45) et Pleiade (25) sortent à 80 M€ (1,25 × max < 80).
+Buyout (45) et Pleiade (25) sortent à 80 M€ (1,25 × max < 80), ainsi que DEMEA Agro depuis que
+son ticket (10–25 M€) a été ajouté le 2026-11-30 (#49) ; avant, elle était 5e à 80 M€.
 
 `score_operation_on_base(operation, data, config, tickets)` suit le même chemin que la route
 **pour les tickets** (tolérance, puis explications annotées) ; sans `tickets`, seule la base sert
@@ -460,7 +461,7 @@ number » ; `15` et `15.5` restent acceptés. Une valeur refusée recopiée dans
 via la route), un ticket infini était accepté (200, 23 sociétés classées pour un LBO industrie,
 VE 40) et `NaN` était refusé avec le message trompeur « must be strictly greater than 0 ».
 Aucun classement ne change pour des montants finis : le Tier 1 du cas test commun (9 sociétés à
-25 M€, 5 à 80 M€) reste vérifié par `test_tier1_differs_between_a_25m_and_an_80m_ticket`
+25 M€, 4 à 80 M€ depuis #49) reste vérifié par `test_tier1_differs_between_a_25m_and_an_80m_ticket`
 (SC9). Avant le plafond, un ticket fini mais absurde (`1e308`) était accepté de la même façon ;
 avant le mode strict, `true` valait un ticket de 1 M€ et `"15"` était lu comme 15.
 

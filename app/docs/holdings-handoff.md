@@ -61,3 +61,26 @@ list), Aquiti (names hidden). They need another source (press, CFNews, annual re
 
 The other funds with a website are still to do, in `fund_id` order from fund-045 (and fund-024 Bpifrance, fund-026 Butler,
 fund-028 to fund-033, fund-036 to fund-040 that were not looked at in detail).
+
+## Batch 7, lot 1 (2026-11-30, Antoine Rossignol with Claude Code)
+
+Branch `antoine/holdings-batch-7`. Only the fund's own website, read with a real browser (Playwright). Only
+holdings shown as current; `collected_on = 2026-11-30`.
+
+| fund_id | Fund | Added | Where the data is | Notes |
+|---|---|---|---|---|
+| fund-017 | Argos | 28 | https://argos.fund/portfolio/ (current) vs `/previous-portfolio-companies/` (exits, left out); one page per company: sector, city and country, entry year | Country from the page, else the list's zone (Benelux for Schenk). |
+| fund-028 | Capital Croissance | 63 | https://capitalcroissance.fr/nos-realisations/ : each card says "Participation en portefeuille" or "Participation cédée" (27 sold, left out); one page per company: date, operation type, website | Name only in the logo: taken from the page title. Country only when the text says "français(e)"; Dune Health = United States (text). |
+| fund-029 | Capital Export | 17 | https://www.capital-export.fr/portefeuille : 8 cards marked "CÉDÉE" left out; one page per company: entry year, description | Hydro Armor: region Bretagne. |
+| fund-036 | Ciclad | 38 | https://www.ciclad.com/participations/ ; one page per company: sector, operation (MBO, OBO…), year | No status on the site: the page lists 39 companies while Ciclad says it has backed 190+ SMEs, so the list is read as the current portfolio (owner to confirm). iBASIS left out (international group, country not published). Precimetal = Belgium (text). |
+| fund-037 | Crédit Mutuel Equity | 241 | https://www.creditmutuel-equity.eu/fr/portefeuille.html (13 pages, 258 companies) ; one page per company: year, description | No status on the site: "actionnaire de plus de 350 entreprises", list read as current (owner to confirm). The site's country filter is unreliable, so country comes from the text ("canadienne", "suisse", "française"…); 17 foreign companies whose country is not written were left out (e-peas, Arbutus Medical, Polenghi Food, HiringBranch, Serto, CE+T, Boost, Expondo, Aventron, eleven-x, Hiya, Icentia, BlueLight Analytics, Acquisio, W.AG, Panthera Dental, Tricares). |
+
+Skipped in lot 1: fund-005 Adaxtra (site in maintenance), fund-024 Bpifrance (1,100+ holdings, no list on the
+website), fund-031 CAPZA (site in maintenance, portfolio pages time out).
+
+Still to do (batch 7 order): fund-040 Dentressangle, 049 Extendam, 052 Galia, 060 Initiative & Finance, 062 IRDI
+SORIDEC, 063 Isatis, 064 IXO, 068 LFPI, 070 M Capital, 071 MBO & Co, 072 Meanings, 091 Picardie Investissement,
+095 Sagard, 097 Seven2, 102 Tethys, 106 Turenne, 109 Vivalto, 111 Wendel, 103 Tikehau, 013 Aquiti, 023 BlackFin,
+030 Capital Grand Est, 033 Cathay, 042 Elaia, 006 Alba Infra, 059 InfraVia, 073 Meridiam; without a website in the
+base: 043 Elaïs, 078 Moringa, 083 Nord Croissance, 090 Phillimore, 112 Yotta. fund-035 Chevrillon waits for the
+confidential list.

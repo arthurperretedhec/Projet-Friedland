@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { FundDrawer } from "@/components/FundDrawer";
+import { downloadPpt } from "@/lib/pptDownload";
 import {
   CONFIDENCE_LABELS,
   DEFAULT_VIEW,
@@ -94,6 +95,7 @@ export function RankingResults({ data, website = "", sector }: { data: ScoreResp
   const [view, setView] = useState<ViewOptions>(DEFAULT_VIEW);
   const [selection, setSelection] = useState<Selection>(() => initialSelection(data));
   const [open, setOpen] = useState<string | null>(null);
+  const [pptState, setPptState] = useState<"idle" | "busy" | "error">("idle");
   const { shown, matching } = filterCompanies(data.companies, view);
   const chosen = selectedRows(data, selection);
   const added = chosen.filter((r) => r.origin === "added").length;
@@ -199,6 +201,27 @@ export function RankingResults({ data, website = "", sector }: { data: ScoreResp
           >
             Export CSV
           </button>
+          <button
+            type="button"
+            disabled={chosen.length === 0 || pptState === "busy"}
+            onClick={async () => {
+              setPptState("busy");
+              try {
+                await downloadPpt(chosen, sector, data.company_name);
+                setPptState("idle");
+              } catch {
+                setPptState("error");
+              }
+            }}
+            className="btn-primary bracket !py-2.5"
+          >
+            {pptState === "busy" ? "Building PPT…" : "Export PPT"}
+          </button>
+          {pptState === "error" && (
+            <span role="alert" className="text-xs text-white">
+              The PowerPoint could not be built. Try again.
+            </span>
+          )}
         </div>
       </div>
 

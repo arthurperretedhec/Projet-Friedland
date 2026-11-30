@@ -1,10 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SocialLinks } from "@/components/SocialLinks";
 
 export const metadata: Metadata = {
   title: "About us | Friedland",
-  description: "Friedland Buyer Screening: who we are, what the base covers and the team behind it.",
+  description: "Friedland ranks French private equity firms as potential buyers for a deal, with explained scores and sourced data.",
 };
 
 // Local portraits supplied by the six founders; no remote image dependencies.
@@ -14,119 +16,106 @@ const team = [
     name: "Dhruv Trehan",
     focus: "Market research & business planning",
     portrait: "/founders/dhruv.jpg",
+    position: "object-[50%_30%]",
     github: "https://github.com/dhruvtrehan333",
+    linkedin: "https://www.linkedin.com/in/dhruv-trehan-786b02236/",
   },
   {
     name: "Alexandre Robin",
     focus: "Product experience & screening interface",
     portrait: "/founders/alexandre.jpg",
+    position: "object-[50%_20%]",
     github: "https://github.com/Alexandrerobin30",
+    linkedin: "https://www.linkedin.com/in/alexandre-robin-931364282/",
   },
   {
     name: "Simon Abitbol",
     focus: "Investor database & financial research",
     portrait: "/founders/simon.jpg",
+    position: "object-[50%_20%]",
     github: "https://github.com/SimonProgramming06",
+    linkedin: "https://www.linkedin.com/in/simon-abitbol-680362281/",
   },
   {
     name: "Antoine Rossignol",
-    focus: "Product design & data quality",
+    focus: "Portfolio data & sourcing",
     portrait: "/founders/antoine.jpg",
+    position: "object-[50%_20%]",
     github: "https://github.com/AntoineRossignol17",
+    linkedin: "https://www.linkedin.com/in/antoine-rossignol-b26b2b214/",
   },
   {
     name: "Constantin Sorel",
     focus: "Data engineering & quality assurance",
     portrait: "/founders/constantin.jpg",
+    position: "object-[50%_20%]",
     github: "https://github.com/ConstantinSorel",
+    linkedin: "https://www.linkedin.com/in/constantin-sorel-1b4236241/",
   },
   {
     name: "Arthur Perret",
     focus: "Scoring methodology & financial logic",
     portrait: "/founders/arthur.jpg",
+    position: "object-[50%_20%]",
     github: "https://github.com/arthurperretedhec",
+    linkedin: "https://www.linkedin.com/in/arthur-perret-edhec/",
   },
 ] as const;
 
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-white">
-      <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-white">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-6 py-5 sm:px-10">
-          <Link href="/" className="flex items-center gap-3 text-[var(--heading)]" aria-label="Friedland home">
-            <span className="text-xl font-medium uppercase tracking-[0.18em]">Friedland</span>
-            <span aria-hidden="true" className="h-6 w-px bg-[var(--accent)]" />
-            <span className="text-sm font-light uppercase tracking-[0.12em]">Buyer Screening</span>
-          </Link>
-          <nav aria-label="Sections" className="flex items-center gap-6">
-            <Link href="/" className="label-caps !text-[var(--muted)] hover:!text-[var(--accent)]">
-              New screening
-            </Link>
-            <span aria-current="page" className="label-caps border-b-2 border-[var(--accent)] pb-1 !text-[var(--heading)]">
-              About us
-            </span>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader current="about" />
 
       <main>
         <section className="bg-[var(--navy)] text-white">
-          <div className="mx-auto max-w-[1440px] px-6 py-16 sm:px-10 sm:py-24">
-            <p className="label-caps flex items-center gap-3 !text-white/70">
-              <span aria-hidden="true" className="h-px w-8 bg-white/40" />
-              Sell-side buyer intelligence
-              <span aria-hidden="true" className="h-px w-8 bg-white/40" />
-            </p>
-            <h1 className="mt-5 max-w-4xl text-[clamp(2.5rem,5vw,5.25rem)] font-light leading-[1.08] tracking-[0.015em] !text-white">
-              Every credible financial buyer. <span className="italic">In minutes, not weeks.</span>
-            </h1>
-            <p className="mt-8 max-w-3xl text-lg leading-relaxed text-white/85">
-              Friedland helps M&amp;A teams identify, evaluate and prioritise the financial investors most likely
-              to bid for a French company. Published investment criteria, current portfolios and a transparent
-              score are turned into presentation-ready buyer shortlists.
-            </p>
-            {/* Chiffres de la base au 2026-11-29 : data/funds.csv, data/strategies.csv,
-                data/portfolio_extended.csv ; 9 critères = criteria_total du moteur (test_api_score.py). */}
-            <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-8 border-t border-white/25 pt-8 lg:grid-cols-4">
-              {[
-                ["112", "Management companies"],
-                ["153", "Strategies screened"],
-                ["1,000", "Portfolio companies mapped"],
-                ["9", "Criteria explained in every score"],
-              ].map(([value, label]) => (
-                <div key={label} className="flex flex-col-reverse">
-                  <dt className="mt-2 text-xs uppercase tracking-[0.14em] text-white/65">{label}</dt>
-                  <dd className="text-[clamp(2.25rem,3.5vw,3.25rem)] font-light leading-none tabular-nums text-white">{value}</dd>
-                </div>
-              ))}
-            </dl>
+          <div className="mx-auto max-w-[1440px] px-6 py-14 sm:px-10 sm:py-16">
+            <p className="label-caps !text-white/70">About Friedland</p>
+            <div className="mt-5">
+              <div>
+                <h1 className="max-w-3xl text-[clamp(2.4rem,4.6vw,4.5rem)] font-light leading-[1.08] tracking-[0.015em] !text-white">
+                  Find the right financial buyers, <span className="italic">with evidence.</span>
+                </h1>
+                <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/85">
+                  Friedland ranks French private equity firms against your deal&apos;s sector, size and geography.
+                  Every score is explained and every figure is sourced, so your buyer list holds up in front of a
+                  client.
+                </p>
+                <Link href="/methodology" className="link-cta mt-6 inline-block !text-white">
+                  See the methodology →
+                </Link>
+              </div>
+            </div>
           </div>
         </section>
 
+
         <section className="mx-auto max-w-[1440px] px-6 py-14 sm:px-10 sm:py-20" aria-labelledby="team-heading">
           <p className="label-caps">Our team</p>
-          <h2 id="team-heading" className="display-light rule-blue mt-3 text-4xl sm:text-5xl">Meet the founders</h2>
+          <h2 id="team-heading" className="display-light rule-blue mt-3 text-4xl sm:text-5xl">The founding team</h2>
           <p className="mt-6 max-w-3xl leading-relaxed text-[var(--muted)]">
-            A team of six combining financial research, data engineering, scoring methodology and product
-            design, with one ambition: bring clarity and analytical rigour to the way M&amp;A teams identify
-            financial buyers.
+            Six founders combining financial research, data engineering, scoring methodology and product design,
+            with one aim: bring clarity and rigour to the way M&amp;A teams identify financial buyers.
           </p>
 
           <div className="mt-12 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {team.map((member) => (
-              <article key={member.name} className="group border-t border-[var(--border-strong)] pt-5">
+              <article key={member.github} className="group border-t border-[var(--border-strong)] pt-5">
                 <div className="relative aspect-[4/3] overflow-hidden bg-[var(--surface-2)]">
                   <Image
                     src={member.portrait}
                     alt={`Portrait supplied for ${member.name}`}
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover object-center transition duration-300 group-hover:scale-[1.035]"
+                    className={`object-cover ${member.position} transition duration-500 group-hover:scale-[1.035] md:grayscale md:group-hover:grayscale-0`}
                   />
                 </div>
                 <div className="pt-5">
-                  <h3 className="text-xl font-medium tracking-wide text-[var(--heading)]">{member.name}</h3>
-                  <p className="mt-1.5 text-sm text-[var(--muted)]">{member.focus}</p>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <h3 className="text-xl font-medium tracking-wide text-[var(--heading)]">{member.name}</h3>
+                    <SocialLinks name={member.name} links={{ github: member.github, linkedin: member.linkedin }} />
+                  </div>
+                  <p className="mt-2 text-sm text-[var(--muted)]">{member.focus}</p>
                 </div>
               </article>
             ))}
@@ -144,7 +133,7 @@ export default function AboutPage() {
         </section>
       </main>
       <footer className="bg-[var(--navy)] px-6 py-7 text-sm text-white/70 sm:px-10">
-        <div className="mx-auto max-w-[1440px]">Friedland · An EDHEC Business School project</div>
+        <div className="mx-auto max-w-[1440px]">Friedland · Founded in 2026 · An EDHEC Business School project</div>
       </footer>
     </div>
   );

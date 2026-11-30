@@ -48,7 +48,8 @@ Robin, 2026-11-26). Laptop first, readable at 390 px. English interface.
 |---|---|---|---|---|---|
 | Screening (home) | describe the target and rank buyers | the form and "how it works" | ranking table by management company: score, tier, key criteria; counts (companies ranked, strategies excluded) | fill the form, rank, filter by tier, search a fund, select funds, export CSV or PPT | ranking in progress / "no fund matches" / validation errors next to the field / "could not reach the server" |
 | Fund panel | check one fund | name, logo, score and tier | score breakdown bar and criteria table (result, points, explanation); published profile; PowerPoint banner preview with holdings | select or unselect the fund, mark interest, open sources | missing value shown as "not published"; holdings "not yet collected" vs "no investment identified" |
-| About us | present the team | the six founders | photos and roles | go back to the screening | – |
+| Methodology | trust the ranking before showing it to a client | title "A transparent score, built on verifiable data" and key figures (firms, strategies, criteria) | process in 4 steps; score weights as a bar; missing-data rule and confidence levels; tiers; sources; comparison with a manual longlist; scope and limits | jump to a section; start a screening | – |
+| About | present the product and the team | mission line, then the six founders | photos (black and white, colour on hover), roles, GitHub and LinkedIn icons | open the methodology; start a screening | – |
 
 ## MVP features (delivered)
 

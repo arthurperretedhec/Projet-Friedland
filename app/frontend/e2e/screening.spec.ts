@@ -196,13 +196,18 @@ test("Top 10 per tier limits visible rows while shortlist stays independent", as
   await expect(count).toHaveText(String(ten)); // idempotent action
 });
 
-test("About us replaces investor counts in the navigation", async ({ page }) => {
+test("the navigation links Screening, Methodology and About", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "About us" })).toBeVisible();
-  await page.getByRole("link", { name: "About us" }).click();
+  const nav = page.getByRole("navigation", { name: "Sections" });
+  await expect(nav.getByRole("link", { name: "Screening" })).toHaveAttribute("aria-current", "page");
+  await nav.getByRole("link", { name: "Methodology" }).click();
+  await expect(page).toHaveURL(/\/methodology$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("A transparent score");
+  await expect(page.getByRole("heading", { name: "100 points, five criteria" })).toBeVisible();
+  await nav.getByRole("link", { name: "About" }).click();
   await expect(page).toHaveURL(/\/about$/);
-  await expect(page.getByRole("heading", { name: "Meet the founders" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The founding team" })).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(6);
-  await page.getByRole("link", { name: "New screening" }).click();
+  await nav.getByRole("link", { name: "Screening" }).click();
   await expect(page).toHaveURL(/\/$/);
 });

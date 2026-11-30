@@ -117,14 +117,22 @@ site's own current/held filter); `collected_on = 2026-11-30`. 261 rows.
 | fund-112 | Yotta | 15 | https://yottacapital.fr/portfolio/ (site found: yottacapital.fr) | "We have supported…" section (Recif Technologies) left out. Country only for SAX Power (German, from Yotta's press release title). |
 | fund-033 | Cathay Capital | 55 | https://www.cathaycapital.com/portfolio/ , filter Private Equity, read through the page's own list address (`admin-ajax.php?action=get_filtered_portfolio`, `portfolio_type=private-equity`) | Status "In Portfolio" only (54 exited left out). Cathay Innovation (venture) and Cathay Health left out: other entities. Country when the description says it ("Chinese", "based in Paris"…); otherwise "International" when the site's region is Asia or North America (22 rows), so they do not count as France in the banners. Six European ones stay blank (Avelia, Onventis, EasyVista, FuturMaster, WST, Le Wagon). |
 
-### Still not collected after lot 2
+## Batch 8, lot 3 (2026-11-30, Alexandre Robin with Claude Code): second search for the last 5 funds
+
+Branch `alexandre/holdings-batch-8-lot3`. 47 rows.
+
+| fund_id | Fund | Added | Where the data is | Notes |
+|---|---|---|---|---|
+| fund-006 | Alba Infra | 27 | https://alba-ip.com/en/portfolio/ (the site is alba-ip.com, not alba-infra.com), cards tagged current / exit; project pages `/en/investment/<name>/` | The 27 current holdings are infrastructure projects (PPP hospitals, prisons, motorways, offshore transmission links, a train lease, NEoT Green Mobility), not operating companies; `investment_type` = Greenfield / Brownfield as published. About 100 exited projects left out. |
+| fund-005 | Adaxtra | 14 | Live site in maintenance; last copy of its own portfolio page on archive.org (https://web.archive.org/web/20241126075659/https://adaxtra.com/portefeuille-2/) | **Copy of 26 Nov 2024**: the page says "entreprises accompagnées" with no current / sold flag, so some may have been sold since. To check when the site is back. |
+| fund-031 | CAPZA | 6 | Live site in maintenance; archive.org copy of 19 March 2026 of `capza.co/fr/investissements/` | **Partial**: the archived page shows only the 6 latest deals (2025-2026); the rest loaded on "Voir plus", which archive.org did not keep, and the archived company pages are empty. Two are senior loans (`instrument=debt`). To complete when the site is back. |
+
+### Still not collected after lot 3
 
 | fund_id | Fund | Why |
 |---|---|---|
-| fund-006 | Alba Infra | No portfolio on a website (alba-infra.com is a placeholder); its holdings are infrastructure projects, not companies. |
-| fund-005, 031 | Adaxtra, CAPZA | Sites still in maintenance on 2026-11-30 (checked again). |
-| fund-024 | Bpifrance | No list on the website. |
-| fund-035 | Chevrillon | Waits for the confidential list. |
+| fund-024 | Bpifrance | bpifrance.fr / bpifrance.com publish no list of portfolio companies (only the investor area and the funds-of-funds portal). |
+| fund-035 | Chevrillon | Site found (https://www.groupechevrillon.com/investissements/ : 8 "participations actuelles" + 6 "capital venture"); rows prepared but **not added** until the confidential list is checked. |
 
 ## Batch 7, lot 2 (2026-11-30, Antoine Rossignol with Claude Code)
 

@@ -19,8 +19,9 @@ def test_every_fund_of_the_workbook_is_loaded(tickets):
     # 2026-11-30 (Dhruv) : + Alpha Private Equity (fund-009), 50–125 M€, alphape.com -> 90 / 118.
     # + DEMEA Agro (fund-038), « Demea Agro - Food Buyout » 10–25 M€ (Unquote) -> 91 / 119.
     # + Moringa (fund-078), 4–10 M€ par projet (Proparco) -> 92 / 120.
-    assert len(tickets) == 92
-    assert sum(len(v) for v in tickets.values()) == 120
+    # + Vivalto Partners (fund-109), 20–150 M€ (Unquote) -> 93 / 121.
+    assert len(tickets) == 93
+    assert sum(len(v) for v in tickets.values()) == 121
 
 
 def test_single_ticket_from_the_database(tickets):

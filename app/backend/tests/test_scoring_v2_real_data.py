@@ -202,12 +202,14 @@ def test_confidence_spread_snapshot(data):
     # 76 classées, 77 exclues ; faible 4 -> 3.
     # DEMEA Agro « Food Buyout » reçoit un ticket (10–25) : 15 passe ; ses deux bornes ne
     # manquent plus -> confiance moyenne -> élevée : élevé 47 -> 48, moyen 26 -> 25.
+    # Vivalto Partners reçoit un ticket (20–150) : 15 = 0,75 x 20 passe (borne incluse) ;
+    # moyenne -> élevée : élevé 48 -> 49, moyen 25 -> 24.
     result = score_operation_on_base(LBO_SMALL, data, tickets=load_fund_tickets())
     levels = [r.confidence.level for r in result.ranked]
     assert (len(result.ranked), len(result.excluded)) == (76, 77), DATA_CHANGED
     assert (levels.count("high"), levels.count("medium"), levels.count("low")) == (
-        48,
-        25,
+        49,
+        24,
         3,
     ), DATA_CHANGED
 
@@ -229,11 +231,13 @@ def test_v1_confidence_counts_a_missing_ev_bound(data):
 def test_confidence_spread_snapshot_buildup(data):
     # Instantané (sortie du moteur), build-up mid cap, base complète (153) avec le classeur des
     # tickets : 37 classées, 116 exclues ; élevé 24, moyen 10, faible 3 (scoring.md).
+    # 2026-11-30 : Vivalto Partners reçoit un ticket (20–150) : 40 passe ; ses bornes ne
+    # manquent plus -> moyenne -> élevée : élevé 25, moyen 9.
     result = score_operation_on_base(BUILDUP_MID, data, tickets=load_fund_tickets())
     levels = [r.confidence.level for r in result.ranked]
     assert (len(result.ranked), len(result.excluded)) == (37, 116), DATA_CHANGED
     assert (levels.count("high"), levels.count("medium"), levels.count("low")) == (
-        24,
-        10,
+        25,
+        9,
         3,
     ), DATA_CHANGED

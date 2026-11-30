@@ -84,3 +84,61 @@ SORIDEC, 063 Isatis, 064 IXO, 068 LFPI, 070 M Capital, 071 MBO & Co, 072 Meaning
 030 Capital Grand Est, 033 Cathay, 042 Elaia, 006 Alba Infra, 059 InfraVia, 073 Meridiam; without a website in the
 base: 043 Elaïs, 078 Moringa, 083 Nord Croissance, 090 Phillimore, 112 Yotta. fund-035 Chevrillon waits for the
 confidential list.
+
+## Batch 8, lot 1 (2026-11-30, Alexandre Robin with Claude Code)
+
+Branch `alexandre/holdings-batch-8`. Only the fund's own website, read with a headless browser (Playwright),
+using each site's own "current / held" filter; `collected_on = 2026-11-30`. 246 rows.
+
+| fund_id | Fund | Added | Where the data is | Notes |
+|---|---|---|---|---|
+| fund-097 | Seven2 | 29 | https://www.seven2.eu/stories/portefeuille/ ; one page per company (`/en/entrepreneur/<name>/`): sector, country, stake, investment year | The page lists the current portfolio only. Five pages exist only in French (Hirsch, ILLUIN, InfoVista, Mental Care Group): summary translated. |
+| fund-111 | Wendel | 6 | https://www.wendelgroup.com/societes/<name>/ : stake held, acquisition year, description | ACAMS, Bureau Veritas, CPI, Globeducate, Scalian, Tarkett. Stahl and IHS sold (left out). Asset managers owned by Wendel (IK Partners, Monroe Capital, Committed Advisors) left out: not portfolio companies. Country not on the pages: ACAMS and CPI = United States, Globeducate = International, from the sources in `other_source_urls`. The site shows an anti-bot check when pages are loaded quickly; one page at a time works. |
+| fund-041 | Ekkio | 17 | https://ekkio.com/investissements with the site's filter "Entreprise en portefeuille" (17); one page per company: year, operation type | Ivalis and Paris Experience Group are not in the filter (left out), as noted for batch 2. |
+| fund-042 | Elaia | 100 | https://elaia.com/portfolio : full table (135 companies) under the 12 featured ones; status filter ACTIVE = 100, EXIT = 35 (no overlap); description in each row's drop-down; country from the site's geography filter | No investment year on the site (left blank). |
+| fund-095 | Sagard | 27 | https://www.sagard.com/portfolio/ : cards tagged with fund and status; pop-up with description, first investment year | Only Sagard MidCap and Sagard NewGen (the French private equity arm, Sagard SAS), status Current. Portage Ventures, Sagard Credit, Healthcare and Canada left out (other entities). |
+| fund-103 | Tikehau Capital | 67 | https://www.tikehaucapital.com/en/the-company/portfolio-companies , filters Expertise = Private Equity and Status = Owned (68, read through the page's own list address `?async=1&...&page=N`) | Credit and real assets left out. Angelmar left out (vehicle owning six tankers, not an operating company). |
+
+Countries: from the site when published, otherwise from the description text ("French", "Swiss", "Italian"),
+otherwise blank (counts as France in the banners).
+
+### Lot 2: still to do (logos only, maintenance or no list)
+
+| fund_id | Fund | What was found on 2026-11-30 |
+|---|---|---|
+| fund-030 | Capital Grand Est | https://www.capitalgrandest.eu/participations/ : about 60 logos with one activity line each, tabs "Développement / Transmission", "Innovation / Création" and "Principales participations cédées"; names only in logo file names or alt texts. |
+| fund-033 | Cathay Capital | https://www.cathaycapital.com/portfolio/ : global portfolio as logos (alt text "portfolio"), filters Private Equity / Venture Capital / Health; names to read from the logos. |
+| fund-023 | BlackFin | https://blackfin.com/buyout/ and `/tech-venture/` : logos only, tabs Current / Exited. |
+| fund-013 | Aquiti | Portfolio page not yet read (menu "Portefeuille"). |
+| fund-059, 073, 006 | InfraVia, Meridiam, Alba Infra | Not read yet; keep only operating companies, not infrastructure assets. |
+| fund-112 | Yotta | Website to find (the base has an ADEME page). |
+| fund-005, 031 | Adaxtra, CAPZA | Sites still in maintenance on 2026-11-30. |
+| fund-024 | Bpifrance | No list on the website. |
+| fund-035 | Chevrillon | Waits for the confidential list. |
+## Batch 7, lot 2 (2026-11-30, Antoine Rossignol with Claude Code)
+
+Branch `antoine/holdings-batch-7-lot2` (stacked on lot 1). Same method: official websites only, current holdings only.
+
+| fund_id | Fund | Added | Where the data is | Notes |
+|---|---|---|---|---|
+| fund-040 | Dentressangle Initiatives | 11 | https://www.dentressangle.com/fr/dentressanglecapital/ : "Nos participations majoritaires" vs "Nos participations cédées" (6, left out); one page per company: head office, year | Teklynx has no page yet (404): name and activity from the list, no year. |
+| fund-052 | Galia Gestion | 38 | https://galia-gestion.com/nos-participations-actuelles with the "Portefeuille = Active" filter (99 "Cédée" left out); each card opens a panel: website, operation, sector, entry year, activity | Country only when the text says "français(e)". |
+| fund-060 | Initiative & Finance | 42 | https://www.initiative-finance.com/investissements/ with the "Actifs" filter (50 "Cédés" left out); one page per company: date, operation, region, sector | CSD Ingénieurs = Switzerland, Distec = "Benelux; France" (from the text). |
+
+Skipped in lot 2: fund-049 Extendam (hotel assets, and the page says "liste non exhaustive, certains actifs peuvent
+avoir été cédés" without saying which), fund-062 IRDI SORIDEC (199 companies "accompagnées depuis sa création",
+current and exited mixed with no status).
+
+## Batch 7, lot 3 (2026-11-30, Antoine Rossignol with Claude Code)
+
+Branch `antoine/holdings-batch-7-lot3`. Same method: official websites only, current holdings only.
+
+| fund_id | Fund | Added | Where the data is | Notes |
+|---|---|---|---|---|
+| fund-063 | Isatis Capital SAS | 32 | https://isatis-capital.fr/nos-participations, "en portefeuille" view (the "cédées" view left out); each card opens a panel: investment date, activity, location | Location is a French region or city, so country = France and region from it. Sector label = Isatis theme (Digital, Ingénierie, Santé). |
+| fund-064 | IXO Private Equity | 48 | https://www.ixope.fr/portefeuille/ (9 pages): each card carries a status, "actif" kept, 28 "cédé" left out; one page per company: activity, revenue, minority or majority stake | No entry year or country published: left blank (all are regional French SMEs, none manifestly foreign). Gate Finance and La Barrière Automatique are both listed by IXO (holding and operating company, different IXO funds): both kept as published. |
+| fund-068 | LFPI | 21 | https://private-equity.lfpi.fr/participations/ with the "En portefeuille" filter (11 "Cédée" left out); each card: expertise, acquisition date, revenue, website | 6 holdings are "Dette Privée" (Saal Digital, Marle, Krongaard, Crouzet, Agora Technologies, Vertbaudet): instrument = `debt`, so they do not appear in the banner columns. Saal Digital and Krongaard = Germany, Wilink = Belgium (text). Snadec has only a name, revenue and website: no description, no sector. |
+| fund-071 | MBO & Co | 22 | https://mbo.plus/fr/community-fr/ ("Nos sociétés en portefeuille", grouped Buyout / Flex / Buy&Build); one page per company | No entry year published. Country only when the text places the company in France; BHD = "France; Netherlands". |
+
+Skipped in lot 3: fund-070 M Capital Partners SAS (the site gives only "200 entreprises accompagnées" and a few
+testimonials, no portfolio list).

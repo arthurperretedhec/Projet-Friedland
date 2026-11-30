@@ -39,6 +39,24 @@ def _split_multi(value: object) -> object:
     return value
 
 
+# Code NAF (rév. 2) : « 11.05Z ». Contrôle de forme seulement ; le registre fait foi.
+NAF_PATTERN = r"^\d{2}\.\d{2}[A-Z]$"
+
+
+class HoldingNaf(BaseModel):
+    """Code NAF d'une participation du fonds (critère G9 « expérience prouvée »).
+
+    `verified` : NAF lu au registre via le SIREN publié sur le site de la société (fiable) ; sinon
+    NAF estimé, qui ne compte que pour le domaine (2 premiers chiffres).
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    company_name: str = Field(min_length=1)
+    naf_code: str = Field(pattern=NAF_PATTERN)
+    verified: bool
+
+
 def _check_allowed(values: list[str] | None, allowed: tuple[str, ...], field: str) -> None:
     for item in values or []:
         if item not in allowed:
@@ -72,6 +90,9 @@ class Fund(BaseModel):
     transaction_modifiers: list[str] | None = None
     # Qualité de la source de la fiche : sert au départage des ex æquo (critères v2).
     classification_basis: str | None = None
+    # Participations dont le code NAF est connu (G9). Vide = aucun NAF connu (pas une donnée
+    # manquante : G9 est un bonus).
+    holding_nafs: tuple[HoldingNaf, ...] = ()
 
     @field_validator(
         "deal_types",
@@ -149,6 +170,9 @@ class Operation(BaseModel):
     # Date de l'analyse : sert à calculer l'âge du dernier fonds (jamais la date du jour, pour que
     # le même calcul donne toujours le même résultat).
     analysis_date: date
+    # Code NAF de la cible, confirmé par le banquier (facultatif). Sans code utilisable, le score
+    # est celui des critères v2 ; avec, celui de SCORING_CONFIG_NAF (G9 actif).
+    naf_code: str | None = Field(default=None, pattern=NAF_PATTERN)
 
     @model_validator(mode="after")
     def _check_values(self) -> Operation:

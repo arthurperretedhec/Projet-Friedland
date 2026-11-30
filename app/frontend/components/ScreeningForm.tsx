@@ -2,6 +2,8 @@
 
 import { type FormEvent, useId } from "react";
 
+import { CompanyLookup } from "@/components/CompanyLookup";
+import { displayName } from "@/lib/companyLookup";
 import {
   DEAL_TYPES,
   type FieldErrors,
@@ -122,9 +124,27 @@ export function ScreeningForm({ values, errors, busy, onChange, onSubmit }: Prop
             type="url"
             className={input}
             value={values.website}
-            onChange={(e) => set("website", e.target.value)}
+            // Un autre site : le NAF de l'ancienne entreprise ne vaut plus.
+            onChange={(e) => onChange({ ...values, website: e.target.value, nafCode: "" })}
             placeholder="www.example.com"
             autoComplete="off"
+          />
+          {/* key : un nouveau site efface la carte de l'ancien. */}
+          <CompanyLookup
+            key={values.website}
+            website={values.website}
+            companyName={values.companyName}
+            onUse={(company) =>
+              onChange({
+                ...values,
+                // Un nom déjà saisi par le banquier est gardé ; le secteur proposé remplace le choix.
+                companyName: values.companyName.trim() ? values.companyName : displayName(company.name),
+                sector: company.sector_suggestion ?? values.sector,
+                // Un code de holding ne dit pas le métier : pas de G9.
+                nafCode: company.naf_code && !company.is_holding_code ? company.naf_code : "",
+              })
+            }
+            onClear={() => onChange({ ...values, nafCode: "" })}
           />
         </div>
         <div>

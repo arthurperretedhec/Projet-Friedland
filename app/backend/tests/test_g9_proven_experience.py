@@ -1,0 +1,212 @@
+"""Critère G9 « expérience prouvée » (codes NAF), validé pour test le 2026-11-30.
+
+Valeurs attendues calculées à la main (app/docs/scoring.md, « Proposition G9 », mêmes fonds A à D).
+Cible fictive : brasserie, NAF 11.05Z, food_beverage, LBO primaire majoritaire, France, VE 60,
+ticket 15. Les quatre fonds (fictifs) passent tous les critères éliminatoires, sont BUYOUT,
+CONTROL_POSSIBLE, France et affichent `transmission`.
+
+Avec NAF (G1 30, G5 25, G6 15, G7 10, G8 5, G9 15) :
+- A, spécialiste, détient une brasserie 11.05Z vérifiée : 30 + 25 + 15 + 10 + 5 + 15 = 100 ;
+- B, spécialiste, détient des sodas 11.07A : G9 = 15 × 0,5 = 7,5 -> 92,5 ;
+- C, spécialiste, détient une boulangerie 10.71C : division 10 ≠ 11, G9 = 0 -> 85 ;
+- D, généraliste, aucun NAF : G1 = 30 × 0,5 = 15, G9 = 0 -> 15 + 25 + 15 + 10 + 5 = 70.
+Sans NAF (critères v2 inchangés : 40 / 25 / 15 / 10 / 10) : A, B, C = 100 ; D = 20 + 60 = 80.
+"""
+
+from __future__ import annotations
+
+import csv
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.data.naf_codes import holding_nafs_by_fund, load_site_nafs
+from app.data.portfolio_extended import Holding
+from app.logic.scoring import Fund, Operation, score_operation
+from app.logic.scoring.models import HoldingNaf
+from app.main import app
+
+BASE_FUND = {
+    "ticket_min_eur_m": 5,
+    "ticket_max_eur_m": 50,
+    "stake": "majority",
+    "deal_types": ["primary_lbo"],
+    "primary_bucket": "BUYOUT",
+    "buyer_role": "CONTROL_POSSIBLE",
+    "geography_tags": ["France"],
+    "transaction_modifiers": ["transmission"],
+}
+
+
+def naf(name: str, code: str, verified: bool = True) -> HoldingNaf:
+    return HoldingNaf(company_name=name, naf_code=code, verified=verified)
+
+
+def fund(strategy_id: str, sectors: list[str], holdings: tuple[HoldingNaf, ...] = ()) -> Fund:
+    return Fund(strategy_id=strategy_id, sectors=sectors, holding_nafs=holdings, **BASE_FUND)
+
+
+FUNDS = [
+    fund("fund-a", ["food_beverage"], (naf("Brasserie Fictive", "11.05Z"),)),
+    fund("fund-b", ["food_beverage"], (naf("Sodas Fictifs", "11.07A"),)),
+    fund("fund-c", ["food_beverage"], (naf("Boulangerie Fictive", "10.71C"),)),
+    fund("fund-d", ["generalist"]),
+]
+
+
+def operation(naf_code: str | None) -> Operation:
+    return Operation(
+        operation_id="brasserie",
+        company_name="Brasserie cible (fictive)",
+        deal_type="primary_lbo",
+        equity_ticket_eur_m=15,
+        enterprise_value_eur_m=60,
+        sector="food_beverage",
+        stake_sought="majority",
+        analysis_date="2026-11-30",
+        naf_code=naf_code,
+    )
+
+
+def scores(result) -> dict[str, float]:
+    return {r.strategy_id: r.score for r in result.ranked}
+
+
+def g9(result, strategy_id: str):
+    ranked = next(r for r in result.ranked if r.strategy_id == strategy_id)
+    return next(c for c in ranked.criteria if c.id == "G9")
+
+
+def test_hand_worked_examples_with_a_naf_code():
+    result = score_operation(operation("11.05Z"), FUNDS)
+    assert result.config_version == "2026-11-30-v2-naf"
+    assert scores(result) == {"fund-a": 100, "fund-b": 92.5, "fund-c": 85, "fund-d": 70}
+    assert [r.strategy_id for r in result.ranked] == ["fund-a", "fund-b", "fund-c", "fund-d"]
+    assert g9(result, "fund-a").status == "full"
+    assert "Brasserie Fictive (11.05Z)" in g9(result, "fund-a").explanation
+    assert g9(result, "fund-b").status == "partial"
+    assert g9(result, "fund-b").points == 7.5
+    assert g9(result, "fund-c").status == "none"
+
+
+def test_without_naf_code_scores_are_unchanged():
+    result = score_operation(operation(None), FUNDS)
+    assert result.config_version == "2026-11-25-v2"
+    assert scores(result) == {"fund-a": 100, "fund-b": 100, "fund-c": 100, "fund-d": 80}
+    assert all(c.id != "G9" for r in result.ranked for c in r.criteria)
+
+
+def test_holding_code_for_the_target_is_ignored():
+    # 70.10Z (siège social) ne dit pas le métier : on reste sur les critères v2.
+    assert score_operation(operation("70.10Z"), FUNDS).config_version == "2026-11-25-v2"
+
+
+def test_no_naf_known_is_a_bonus_not_missing_data():
+    result = score_operation(operation("11.05Z"), FUNDS)
+    d = next(r for r in result.ranked if r.strategy_id == "fund-d")
+    assert g9(result, "fund-d").status == "none"
+    assert g9(result, "fund-d").points == 0
+    assert "No holding of this fund has a known NAF code" in g9(result, "fund-d").explanation
+    assert d.missing_data == []
+    assert d.confidence.criteria_known == d.confidence.criteria_total
+
+
+def test_estimated_naf_counts_only_for_the_field():
+    estimated = fund("fund-e", ["food_beverage"], (naf("Brasserie estimée", "11.05Z", False),))
+    result = score_operation(operation("11.05Z"), [estimated])
+    assert g9(result, "fund-e").status == "partial"
+    assert result.ranked[0].score == 92.5
+
+
+def test_holding_codes_of_holdings_are_ignored():
+    top = fund("fund-h", ["food_beverage"], (naf("Holding Fictive", "64.20Z"),))
+    result = score_operation(operation("11.05Z"), [top])
+    assert g9(result, "fund-h").explanation.startswith("No holding of this fund")
+
+
+def test_invalid_naf_code_is_refused():
+    with pytest.raises(ValueError):
+        operation("1105Z")
+
+
+# --- Lecture des fichiers de data/naf_lookup --------------------------------------------------
+
+COLUMNS = ("company_website", "company_naf_code", "naf_source", "name_check", "holding_code")
+
+
+def write_part(tmp_path, rows):
+    folder = tmp_path / "naf_lookup"
+    folder.mkdir()
+    with (folder / "part-1-of-1.csv").open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=COLUMNS)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow(dict(zip(COLUMNS, row, strict=True)))
+
+
+def test_only_checked_rows_are_used(tmp_path):
+    write_part(
+        tmp_path,
+        [
+            ("https://ok.fr/", "11.05Z", "legal_notice", "ok", ""),
+            ("https://check.fr/", "11.05Z", "legal_notice", "to_check", ""),
+            ("https://holding.fr/", "64.20Z", "legal_notice", "ok", "yes"),
+            ("https://estimate.fr/", "11.07A", "ai_estimated", "", ""),
+            ("https://nothing.fr/", "", "no_siren", "", ""),
+        ],
+    )
+    assert load_site_nafs(tmp_path) == {
+        "https://ok.fr/": ("11.05Z", True),
+        "https://estimate.fr/": ("11.07A", False),
+    }
+
+
+def holding(name: str, website: str | None, instrument: str = "equity") -> Holding:
+    return Holding(
+        fund_id="fund-001",
+        company_name=name,
+        entry_year=None,
+        country="France",
+        instrument=instrument,
+        description=None,
+        description_short=None,
+        description_short_by_ai=False,
+        source_url="https://fund.example/portfolio",
+        order=1,
+        website=website,
+    )
+
+
+def test_holdings_are_joined_by_website_equity_only():
+    held = {
+        "fund-001": (
+            holding("Brasserie", "www.ok.fr"),
+            holding("Prêt", "ok.fr", instrument="debt"),
+            holding("Sans site", None),
+        )
+    }
+    by_fund = holding_nafs_by_fund(held, {"https://www.ok.fr/": ("11.05Z", True)})
+    assert by_fund == {"fund-001": (naf("Brasserie", "11.05Z"),)}
+
+
+# --- Route POST /api/score ------------------------------------------------------------
+
+REQUEST = {
+    "deal_type": "primary_lbo",
+    "sector": "food_beverage",
+    "equity_ticket_eur_m": 15,
+    "stake_sought": "majority",
+    "enterprise_value_eur_m": 60,
+    "company_name": "Brasserie test",
+}
+
+
+def test_route_uses_g9_only_with_a_naf_code():
+    with TestClient(app) as client:
+        without = client.post("/api/score", json=REQUEST).json()
+        with_naf = client.post("/api/score", json=REQUEST | {"naf_code": "11.05z"}).json()
+        refused = client.post("/api/score", json=REQUEST | {"naf_code": "brasserie"})
+    assert without["config_version"] == "2026-11-25-v2"
+    assert with_naf["config_version"] == "2026-11-30-v2-naf"
+    assert refused.status_code == 422
+    assert "NAF code must look like 11.05Z" in refused.json()["error"]["message"]

@@ -143,6 +143,9 @@ export type FormValues = {
   stake: string;
   enterpriseValue: string; // texte saisi, « 40 » ou « 40,5 »
   equityTicket: string;
+  // Code NAF de la cible, rempli seulement par « Use this company » (recherche par site) ; vide
+  // sinon. Envoyé au score : critère G9 « expérience prouvée ».
+  nafCode: string;
 };
 
 export const EMPTY_FORM: FormValues = {
@@ -153,6 +156,7 @@ export const EMPTY_FORM: FormValues = {
   stake: "majority",
   enterpriseValue: "",
   equityTicket: "",
+  nafCode: "",
 };
 
 export type ScoreRequest = {
@@ -162,6 +166,7 @@ export type ScoreRequest = {
   stake_sought: string;
   enterprise_value_eur_m: number;
   company_name?: string;
+  naf_code?: string;
 };
 
 export type FieldErrors = Partial<Record<keyof FormValues, string>>;
@@ -214,6 +219,7 @@ export function validateForm(
       stake_sought: values.stake,
       enterprise_value_eur_m: parseAmount(values.enterpriseValue)!,
       company_name: values.companyName.trim(),
+      ...(values.nafCode ? { naf_code: values.nafCode } : {}),
     },
   };
 }

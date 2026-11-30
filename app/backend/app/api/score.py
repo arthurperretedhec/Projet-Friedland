@@ -10,6 +10,7 @@ Documentation pour l'interface : app/docs/scoring.md, « Route d'API POST /api/s
 from __future__ import annotations
 
 import csv
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
@@ -21,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.data.fund_tickets import FundTicket, load_fund_tickets
 from app.data.investors import DATA_DIR, InvestorData
+from app.data.naf_codes import holding_nafs_by_fund, load_site_nafs
 from app.data.portfolio_extended import (
     Holding,
     latest_in_france,
@@ -50,8 +52,8 @@ class ScoringBase:
 
     data: InvestorData
     funds: list[Fund]
-    # Participations collectées sur les sites (portfolio_extended.csv), par fund_id ;
-    # affichage seul, jamais utilisées par le moteur de score.
+    # Participations collectées sur les sites (portfolio_extended.csv), par fund_id. Le moteur
+    # n'en utilise que les codes NAF (G9, déjà recopiés dans chaque Fund.holding_nafs).
     holdings: Mapping[str, tuple[Holding, ...]] = field(
         default_factory=lambda: MappingProxyType({})
     )
@@ -68,15 +70,20 @@ def build_scoring_base(
 ) -> ScoringBase:
     excluded_fund_ids = load_screening_exclusions()
     tickets = load_fund_tickets()
+    holdings = load_portfolio_extended() if holdings is None else holdings
+    # G9 : codes NAF des participations (data/naf_lookup), rattachés à chaque stratégie par fund_id.
+    nafs = holding_nafs_by_fund(holdings, load_site_nafs())
     active_funds = [
-        fund
+        fund.model_copy(
+            update={"holding_nafs": nafs.get(str(data.strategies[fund.strategy_id]["fund_id"]), ())}
+        )
         for fund in funds_from_base(data, tickets)
         if data.strategies[fund.strategy_id]["fund_id"] not in excluded_fund_ids
     ]
     return ScoringBase(
         data=data,
         funds=active_funds,
-        holdings=load_portfolio_extended() if holdings is None else holdings,
+        holdings=holdings,
         logos=load_logos(),
         tickets=tickets,
     )
@@ -148,6 +155,23 @@ class ScoreRequest(BaseModel):
     analysis_date: date | None = Field(
         default=None, description="Date de l'analyse (facultatif ; par défaut aujourd'hui)"
     )
+    naf_code: str | None = Field(
+        default=None,
+        description=(
+            "Code NAF de la cible, confirmé (facultatif, ex. 11.05Z). Avec un code qui n'est pas "
+            "de holding, le critère G9 « expérience prouvée » s'applique."
+        ),
+    )
+
+    @field_validator("naf_code")
+    @classmethod
+    def _naf_code(cls, value: str | None) -> str | None:
+        if value is None or value.strip() == "":
+            return None
+        value = value.strip().upper()
+        if not re.fullmatch(r"\d{2}\.\d{2}[A-Z]", value):
+            raise ValueError("NAF code must look like 11.05Z")
+        return value
 
     @field_validator("deal_type")
     @classmethod
@@ -345,6 +369,7 @@ def score(payload: ScoreRequest, request: Request) -> ScoreResponse:
         sector=payload.sector,
         stake_sought=payload.stake_sought,
         analysis_date=payload.analysis_date or date.today(),
+        naf_code=payload.naf_code,
     )
     result = score_operation(operation, base.funds)
     result = annotate_ticket_sources(result, operation, base.data, base.tickets)

@@ -308,3 +308,42 @@ SCORING_CONFIG = {
         },
     ],
 }
+
+
+# --- Critères v2 + G9 « expérience prouvée » (validés pour test le 2026-11-30) -------------------
+# Utilisée SEULEMENT quand l'opération a un code NAF utilisable (cible trouvée par son site et
+# confirmée, hors code de holding). Sans NAF, SCORING_CONFIG s'applique : les classements actuels
+# ne changent pas. Pour revenir en arrière : ne plus envoyer `naf_code` (ou supprimer ce bloc).
+def _naf_config() -> dict:
+    import copy
+
+    config = copy.deepcopy(SCORING_CONFIG)
+    config["version"] = "2026-11-30-v2-naf"
+    weights = {"G1": 30, "G8": 5}
+    for criterion in config["graded"]:
+        if criterion["id"] in weights:
+            criterion["weight"] = weights[criterion["id"]]
+    config["graded"].insert(
+        5,
+        {
+            "id": "G9",
+            "rule": "proven_experience",
+            "label": "Proven experience",
+            "enabled": True,
+            "weight": 15,
+            "params": {
+                # Part des points quand une participation est du même domaine (2 premiers chiffres
+                # du NAF) sans être de la même activité (4 chiffres).
+                "division_ratio": 0.5,
+            },
+            "description": (
+                "100 % si le fonds détient une participation de même activité NAF (4 chiffres, "
+                "code vérifié), 50 % si même domaine (2 chiffres), sinon 0. Bonus : aucun NAF "
+                "connu = 0, jamais « donnée manquante »."
+            ),
+        },
+    )
+    return config
+
+
+SCORING_CONFIG_NAF = _naf_config()

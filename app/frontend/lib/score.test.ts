@@ -81,6 +81,12 @@ describe("validateForm", () => {
       },
     });
   });
+  it("sends the confirmed NAF code only when there is one (criterion G9)", () => {
+    const withNaf = validateForm({ ...filled, nafCode: "11.05Z" });
+    expect(withNaf.ok && withNaf.request.naf_code).toBe("11.05Z");
+    const without = validateForm(filled);
+    expect(without.ok && "naf_code" in without.request).toBe(false);
+  });
   it("lists every missing field on an empty form", () => {
     const result = validateForm(EMPTY_FORM);
     expect(result.ok).toBe(false);

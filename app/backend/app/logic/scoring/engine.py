@@ -22,6 +22,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from app.logic.company_lookup import is_holding_code, naf_label
 from app.logic.reference import (
     GEO_FRANCE,
     GEO_FRENCH_REGIONS,
@@ -32,7 +33,7 @@ from app.logic.reference import (
     SOURCE_QUALITY_ORDER,
 )
 
-from .config import GENERALIST_SECTOR, NON_PE_DEAL_TYPE, SCORING_CONFIG
+from .config import GENERALIST_SECTOR, NON_PE_DEAL_TYPE, SCORING_CONFIG, SCORING_CONFIG_NAF
 from .models import (
     STATUS_LABELS,
     Confidence,
@@ -360,6 +361,53 @@ def _rule_transaction_speciality(
     )
 
 
+def usable_naf(op: Operation) -> str | None:
+    """Le NAF de la cible s'il dit le métier ; None s'il manque ou si c'est un code de holding."""
+    return op.naf_code if op.naf_code and not is_holding_code(op.naf_code) else None
+
+
+def _names(holdings: list, limit: int = 2) -> str:
+    shown = ", ".join(f"{h.company_name} ({h.naf_code})" for h in holdings[:limit])
+    more = len(holdings) - limit
+    return shown + (f" and {more} more" if more > 0 else "")
+
+
+def _rule_proven_experience(op: Operation, fund: Fund, params: Mapping[str, float]) -> _Outcome:
+    """G9 : le fonds détient-il déjà une entreprise comparable (même code NAF) ? Un bonus.
+
+    Même activité (4 chiffres, ex. 11.05) : NAF vérifié seulement. Même domaine (2 chiffres) :
+    vérifié ou estimé. Sans NAF connu chez le fonds : 0, jamais « donnée manquante ».
+    """
+    target = usable_naf(op)
+    if target is None:
+        return _Outcome("none", "No NAF code for the target: criterion not applied.", 0.0)
+    known = [h for h in fund.holding_nafs if not is_holding_code(h.naf_code)]
+    if not known:
+        return _Outcome("none", "No holding of this fund has a known NAF code yet.", 0.0)
+    same_class = [h for h in known if h.verified and h.naf_code[:5] == target[:5]]
+    if same_class:
+        return _Outcome(
+            "full",
+            f"Already holds a company with the same activity as the target ({target}): "
+            f"{_names(same_class)}.",
+            1.0,
+        )
+    same_division = [h for h in known if h.naf_code[:2] == target[:2]]
+    if same_division:
+        field = naf_label(target) or f"division {target[:2]}"
+        return _Outcome(
+            "partial",
+            f"Holds a company in the same field ({field}): {_names(same_division)}.",
+            params["division_ratio"],
+        )
+    return _Outcome(
+        "none",
+        f"None of the {len(known)} holdings with a known NAF code is in the target's field "
+        f"({target[:2]}).",
+        0.0,
+    )
+
+
 _Rule = Callable[[Operation, Fund, Mapping[str, float]], _Outcome]
 
 ELIMINATORY_RULES: dict[str, _Rule] = {
@@ -377,6 +425,7 @@ GRADED_RULES: dict[str, _Rule] = {
     "lead_capacity": _rule_lead_capacity,
     "geography": _rule_geography,
     "transaction_speciality": _rule_transaction_speciality,
+    "proven_experience": _rule_proven_experience,
 }
 
 # Paramètres obligatoires de chaque règle graduelle : nom -> (minimum, maximum) autorisés.
@@ -393,6 +442,7 @@ _PARAM_RANGES: dict[str, dict[str, tuple[float, float]]] = {
     "lead_capacity": {"partial_ratio": (0, 1)},
     "geography": {"partial_ratio": (0, 1)},
     "transaction_speciality": {"no_speciality_ratio": (0, 1)},
+    "proven_experience": {"division_ratio": (0, 1)},
 }
 # Seuils dont le « partiel » ne peut pas être plus strict que le « complet ».
 _ORDERED_PARAMS = {
@@ -502,6 +552,8 @@ def _check_graded(criterion: CriterionConfig) -> None:
 # La configuration par défaut est vérifiée dès le chargement du module : si config.py est
 # incohérent, le moteur refuse de se charger.
 DEFAULT_CONFIG = load_config()
+# Avec un code NAF de la cible : critères v2 + G9 (config.py, SCORING_CONFIG_NAF).
+NAF_CONFIG = load_config(SCORING_CONFIG_NAF)
 
 # --- Calcul ---------------------------------------------------------------------------------------
 
@@ -652,11 +704,15 @@ def score_operation(
 ) -> ScoringResult:
     """Score et classe chaque fonds pour une opération.
 
-    `config` : par défaut celle de config.py. Une autre configuration est revérifiée par
+    `config` : par défaut celle de config.py : SCORING_CONFIG, ou SCORING_CONFIG_NAF (avec G9) si
+    l'opération a un code NAF utilisable. Une autre configuration est revérifiée par
     `load_config` (ConfigError si elle est incohérente), même si elle a été construite à la main.
     Lève ValueError si deux fonds ont le même strategy_id.
     """
-    config = DEFAULT_CONFIG if config is None else load_config(config.model_dump())
+    if config is None:
+        config = NAF_CONFIG if usable_naf(operation) else DEFAULT_CONFIG
+    else:
+        config = load_config(config.model_dump())
     funds = list(funds)
     ids = [fund.strategy_id for fund in funds]
     duplicates = sorted({i for i in ids if ids.count(i) > 1})

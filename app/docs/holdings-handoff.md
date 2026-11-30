@@ -102,19 +102,30 @@ using each site's own "current / held" filter; `collected_on = 2026-11-30`. 246 
 Countries: from the site when published, otherwise from the description text ("French", "Swiss", "Italian"),
 otherwise blank (counts as France in the banners).
 
-### Lot 2: still to do (logos only, maintenance or no list)
+## Batch 8, lot 2 (2026-11-30, Alexandre Robin with Claude Code)
 
-| fund_id | Fund | What was found on 2026-11-30 |
+Branch `alexandre/holdings-batch-8-lot2`. Same method as lot 1 (fund's own website, headless browser, each
+site's own current/held filter); `collected_on = 2026-11-30`. 261 rows.
+
+| fund_id | Fund | Added | Where the data is | Notes |
+|---|---|---|---|---|
+| fund-030 | Capital Grand Est | 39 | https://www.capitalgrandest.eu/participations/ : cards tagged "Développement / Transmission" (13) and "Innovation / Création" (26); one page per company (`/participations/<slug>/`): name, description, "Implantation" | "Participations cédées" (24) left out. Region from the département (Grand Est, or Bourgogne-Franche-Comté for 21 and 25). Find Therapeutics = Canada. No year. |
+| fund-023 | BlackFin | 46 | https://blackfin.com/buyout/ (16) and `/tech-venture/` (30), tab Current; one page per company: fund, date, industry, location | Current and Exited tabs checked, no overlap. Year = first year given ("2019 & 2020" → 2019). |
+| fund-013 | Aquiti | 65 | https://www.aquiti.fr/en/portefeuille : each card carries name, status (Active / Sold), vehicle, stage and an English description in its attributes | Status Active only (66; "Technima Holding" and "Technima" kept once). Published sector kept as is even when odd (Maison Mitteault is tagged "Financial Services"); our sector code follows the description. No country or year. |
+| fund-059 | InfraVia | 31 | https://infraviacapital.com/portfolio/ , the site's Current / Exit tags; one page per company: acquisition date, sector, localization, fund | 23 infrastructure, 6 growth, 2 critical metals. Real estate left out (single Paris buildings, not companies). Some cards without "(Exited)" text are tagged Exit by the site (Celeste, Alkion, GIP…): the tag was followed. Country from the page ("Country" or "Localization"; "Europe" → International). |
+| fund-073 | Meridiam | 10 | https://www.meridiam.com/assets/?_sft_impact_area=4-sustainable-smes ; one page per company | Only the "Sustainable SMEs" filter (operating companies of the Green Impact Growth Fund). Concessions, PPPs and other project assets left out. The site has no current / exited flag. |
+| fund-112 | Yotta | 15 | https://yottacapital.fr/portfolio/ (site found: yottacapital.fr) | "We have supported…" section (Recif Technologies) left out. Country only for SAX Power (German, from Yotta's press release title). |
+| fund-033 | Cathay Capital | 55 | https://www.cathaycapital.com/portfolio/ , filter Private Equity, read through the page's own list address (`admin-ajax.php?action=get_filtered_portfolio`, `portfolio_type=private-equity`) | Status "In Portfolio" only (54 exited left out). Cathay Innovation (venture) and Cathay Health left out: other entities. Country when the description says it ("Chinese", "based in Paris"…); otherwise "International" when the site's region is Asia or North America (22 rows), so they do not count as France in the banners. Six European ones stay blank (Avelia, Onventis, EasyVista, FuturMaster, WST, Le Wagon). |
+
+### Still not collected after lot 2
+
+| fund_id | Fund | Why |
 |---|---|---|
-| fund-030 | Capital Grand Est | https://www.capitalgrandest.eu/participations/ : about 60 logos with one activity line each, tabs "Développement / Transmission", "Innovation / Création" and "Principales participations cédées"; names only in logo file names or alt texts. |
-| fund-033 | Cathay Capital | https://www.cathaycapital.com/portfolio/ : global portfolio as logos (alt text "portfolio"), filters Private Equity / Venture Capital / Health; names to read from the logos. |
-| fund-023 | BlackFin | https://blackfin.com/buyout/ and `/tech-venture/` : logos only, tabs Current / Exited. |
-| fund-013 | Aquiti | Portfolio page not yet read (menu "Portefeuille"). |
-| fund-059, 073, 006 | InfraVia, Meridiam, Alba Infra | Not read yet; keep only operating companies, not infrastructure assets. |
-| fund-112 | Yotta | Website to find (the base has an ADEME page). |
-| fund-005, 031 | Adaxtra, CAPZA | Sites still in maintenance on 2026-11-30. |
+| fund-006 | Alba Infra | No portfolio on a website (alba-infra.com is a placeholder); its holdings are infrastructure projects, not companies. |
+| fund-005, 031 | Adaxtra, CAPZA | Sites still in maintenance on 2026-11-30 (checked again). |
 | fund-024 | Bpifrance | No list on the website. |
 | fund-035 | Chevrillon | Waits for the confidential list. |
+
 ## Batch 7, lot 2 (2026-11-30, Antoine Rossignol with Claude Code)
 
 Branch `antoine/holdings-batch-7-lot2` (stacked on lot 1). Same method: official websites only, current holdings only.

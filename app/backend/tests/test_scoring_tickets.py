@@ -100,7 +100,8 @@ def test_c_only_a_general_ticket_of_the_company_is_used(data, tickets):
 @pytest.mark.parametrize(
     "strategy_id",
     [
-        "str-ext-demea-agro-buyout",  # aucune ligne pour sa société dans le classeur
+        # Aucune ligne pour sa société dans le classeur (DEMEA Agro en a une depuis le 2026-11-30).
+        "str-access-smallcap-coinvest",
         # Société avec un seul ticket, pour une AUTRE stratégie (ligne 102, « Sodero - Capital
         # Développement ») : on ne l'applique jamais à « Sodero - Capital Transmission ».
         "str-sodero-transmission",
@@ -270,8 +271,11 @@ def test_tier1_differs_between_a_25m_and_an_80m_ticket(client):
     assert moved <= at_25, DATA_CHANGED
     assert not moved & at_80, DATA_CHANGED
     assert at_80 < at_25
-    # Instantané (sortie du moteur, pas un calcul à la main) : 9 sociétés en Tier 1 à 25 M€, 5 à 80.
-    assert (len(at_25), len(at_80)) == (9, 5), DATA_CHANGED
+    # Instantané (sortie du moteur, pas un calcul à la main) : 9 sociétés en Tier 1 à 25 M€, 4 à 80.
+    # 2026-11-30 : DEMEA Agro « Food Buyout » 10–25 M€ (Unquote) : 25 ≤ 1,25 x 25 = 31,25 passe,
+    # 80 non -> DEMEA reste en Tier 1 à 25 M€ et sort à 80 M€ (5 -> 4).
+    assert (len(at_25), len(at_80)) == (9, 4), DATA_CHANGED
+    assert "DEMEA Agro SAS" in at_25 and "DEMEA Agro SAS" not in at_80
     # À 80 M€, ces 4 stratégies sont exclues par leur ticket maximum (E3).
     body_80, _ = tier1(client, 200, 80)
     for sid in (

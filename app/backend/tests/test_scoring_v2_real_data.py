@@ -200,12 +200,14 @@ def test_confidence_spread_snapshot(data):
     # est élevée pour 47, moyenne pour 26 et faible pour 4 stratégies classées.
     # 2026-11-30 : ticket d'Alpha PE 50–125 : 15 < 37,5 -> Alpha (confiance faible) sort :
     # 76 classées, 77 exclues ; faible 4 -> 3.
+    # DEMEA Agro « Food Buyout » reçoit un ticket (10–25) : 15 passe ; ses deux bornes ne
+    # manquent plus -> confiance moyenne -> élevée : élevé 47 -> 48, moyen 26 -> 25.
     result = score_operation_on_base(LBO_SMALL, data, tickets=load_fund_tickets())
     levels = [r.confidence.level for r in result.ranked]
     assert (len(result.ranked), len(result.excluded)) == (76, 77), DATA_CHANGED
     assert (levels.count("high"), levels.count("medium"), levels.count("low")) == (
-        47,
-        26,
+        48,
+        25,
         3,
     ), DATA_CHANGED
 

@@ -17,8 +17,9 @@ def tickets():
 def test_every_fund_of_the_workbook_is_loaded(tickets):
     # 89 fonds ont un ticket dans le classeur (112 - 23 laissés vides), 117 tickets en tout.
     # 2026-11-30 (Dhruv) : + Alpha Private Equity (fund-009), 50–125 M€, alphape.com -> 90 / 118.
-    assert len(tickets) == 90
-    assert sum(len(v) for v in tickets.values()) == 118
+    # + DEMEA Agro (fund-038), « Demea Agro - Food Buyout » 10–25 M€ (Unquote) -> 91 / 119.
+    assert len(tickets) == 91
+    assert sum(len(v) for v in tickets.values()) == 119
 
 
 def test_single_ticket_from_the_database(tickets):

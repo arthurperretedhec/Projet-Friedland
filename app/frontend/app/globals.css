@@ -35,6 +35,10 @@
   --tier1-bar: #49004b;
   --tier2-bar: #a77fa8;
   --tier3-bar: #b4bac4; /* décoratif : le score est toujours écrit à côté */
+  /* Barre de décomposition du score (ScoreBreakdown.tsx). Points manqués : gris 3,3:1 sur blanc
+     (≥ 3:1 pour un élément non textuel) et 4,6:1 face à l'aubergine. Points estimés : hachures
+     aubergine (classe .score-estimated), distinctes du mauve uni du Tier 2. */
+  --score-missed: #868e99;
   /* Ligne retenue pour le PowerPoint : teintée (les autres restent pleinement lisibles) */
   --row-selected: #f8f3f8;
   --row-hover: #f3f5f8;
@@ -180,6 +184,11 @@ code {
 .scroll-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
+}
+
+/* Points estimés (donnée manquante) dans la barre de décomposition : hachures, pas une teinte. */
+.score-estimated {
+  background: repeating-linear-gradient(135deg, var(--accent) 0 2px, var(--surface) 2px 4px);
 }
 
 :focus-visible {

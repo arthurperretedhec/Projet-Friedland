@@ -203,6 +203,107 @@ critères actifs, E1 à E4 puis G1, G5 à G8.) `status` : `pass` / `fail` (élim
 `partial` / `none` (noté), `missing`. `other_strategies.rank` est `null` pour une stratégie exclue.
 Le classement complet par stratégie reste disponible (`score_operation_on_base`).
 
+## Proposition G9 « expérience prouvée » (2026-11-30, à valider par Arthur, **pas codée**)
+
+Statut : proposition d'Alexandre Robin, idée d'Antoine, à partir du pilote NAF (`naf-pilot.md`).
+**Rien ne change dans le score** tant qu'Arthur, puis le groupe, ne l'ont pas validée : le moteur,
+`SCORING_CONFIG` et les exemples SC1 à SC12 restent tels quels.
+
+### Pourquoi
+
+Un fonds qui a déjà investi dans une entreprise comparable à la cible connaît son métier, ses clients
+et ses repreneurs : c'est un argument que le banquier met en avant. G1 ne le voit pas : nos 10 codes
+secteur sont trop larges (62 fonds sur 99 détiennent au moins 2 participations « industrials »). Le
+code NAF (activité principale au registre Sirene) est plus fin et officiel, pour la cible comme pour
+les participations.
+
+### Règle proposée
+
+On compare le NAF de la cible aux NAF des participations de la stratégie (`portfolio_extended.csv`,
+lien par `strategy_id`), en participations equity seulement, en portefeuille ou cédées (une sortie
+prouve aussi l'expérience).
+
+| Résultat | Part des points | Condition |
+|---|---|---|
+| Entreprise comparable | 100 % | au moins une participation de **même classe NAF** (4 chiffres, ex. `11.05` fabrication de bière), avec un NAF **vérifié** (lu via le SIREN) |
+| Même métier au sens large | 50 % | au moins une participation de **même division NAF** (2 chiffres, ex. `11` boissons), NAF vérifié ou estimé |
+| Rien de comparable | 0 | sinon |
+
+- Les codes de holding (`64.20Z`, `64.30Z`, `66.30Z`, `70.10Z`) ne disent pas le métier : ils sont
+  ignorés des deux côtés (cible et participations).
+- Le NAF de la cible vient de la recherche par site web (ci-dessous), confirmée par l'utilisateur, ou
+  d'une saisie manuelle.
+- **Donnée manquante : exception à proposer.** La règle générale donne 50 % quand une donnée manque.
+  Ici, elle donnerait 7,5 points à un fonds sans aucun NAF connu, plus qu'à un fonds dont on connaît les
+  participations et qui n'a rien de comparable (0). **Proposition : G9 est un bonus.** Sans NAF de la
+  cible, G9 est désactivé pour cette recherche (les autres poids sont ramenés sur 100, comme un critère
+  désactivé) ; sans NAF sur les participations d'un fonds, il a 0, sans compter de donnée manquante
+  dans l'indice de confiance.
+
+### Poids proposés (total 100)
+
+| Critère | Aujourd'hui | Proposé |
+|---|---|---|
+| G1 Secteur | 40 | **30** |
+| G5 Type de fonds | 25 | 25 |
+| G6 Capacité à mener | 15 | 15 |
+| G7 Géographie | 10 | 10 |
+| G8 Spécialité | 10 | **5** |
+| G9 Expérience prouvée | – | **15** |
+
+G1 baisse parce que G9 mesure une partie de la même chose, en plus précis ; G8 parce que
+`transaction_modifiers` est souvent absent ou déclaratif.
+
+### Exemples calculés à la main
+
+Cible : brasserie, NAF `11.05Z`, secteur `food_beverage`, LBO primaire majoritaire en France.
+
+| Fonds | Participations (NAF) | G9 | G1 | Variation G1 + G9 |
+|---|---|---|---|---|
+| A, spécialiste agroalimentaire | une brasserie `11.05Z` (vérifié) | 15 × 100 % = **15** | 30 × 100 % = 30 | 40 → 45 (**+5**) |
+| B, spécialiste agroalimentaire | une marque de sodas `11.07A` | même division 11 : 15 × 50 % = **7,5** | 30 | 40 → 37,5 (**−2,5**) |
+| C, spécialiste agroalimentaire | une boulangerie industrielle `10.71C` | division 10 ≠ 11 : **0** | 30 | 40 → 30 (**−10**) |
+| D, généraliste | aucun NAF connu | bonus : **0** | 30 × 50 % = 15 | 20 → 15 (**−5**) |
+
+G8 passe de 10 à 5 : un fonds qui affiche `transmission` perd 5 points, un fonds qui ne l'affiche pas
+n'en perd aucun.
+
+### Couverture des données (honnête)
+
+- `company_naf_code` existe dans `portfolio_extended.csv` mais est **vide** aujourd'hui.
+- 609 participations françaises sur 2 281 ont un site web ; le pilote trouve le bon NAF par le SIREN
+  dans environ la moitié des cas (24 / 50). On peut donc espérer **environ 300 NAF vérifiés** au premier
+  passage : G9 distinguera d'abord les fonds les mieux documentés. Les participations étrangères
+  (environ 550) n'ont pas de NAF.
+- Étapes avant de coder G9 : remplir `company_siren`, `company_naf_code` et la façon dont le code a été
+  trouvé (traitement hors ligne, une fois) ; division estimée par l'IA à partir de la description quand
+  il n'y a pas de SIREN, marquée comme estimée.
+
+### Recherche de la cible par son site web (construite, désactivée par défaut)
+
+Construite le 2026-11-30 sur la branche `alexandre/naf-scoring`, **pour test local seulement** :
+
+- Sous le champ « Website », un bouton « Find the company from its website ». Le serveur ouvre la page
+  d'accueil et les mentions légales, lit le SIREN (clé de Luhn ; SIRET et TVA FR reconnus ; SIREN des
+  hébergeurs écarté), puis interroge `recherche-entreprises.api.gouv.fr` (gratuit, sans clé).
+- Une carte montre nom, SIREN, commune, NAF, chiffre d'affaires publié et secteur proposé, avec le lien
+  de la page source et du registre officiel. Rien n'est retenu sans clic sur « Use this company », qui
+  remplit le nom (s'il est vide) et le secteur proposé. Un code de holding est signalé et ne propose
+  aucun secteur. Sans SIREN, des entreprises de nom proche sont proposées avec un avertissement.
+- **Désactivée par défaut** : il faut lancer `COMPANY_LOOKUP=live npm run dev`. Sinon, le bouton
+  explique qu'elle est désactivée, et `npm run demo` / `npm run verify` restent hors-ligne.
+  L'activer pour le rendu demande de modifier product.md (« l'app n'appelle jamais le web ») :
+  décision du groupe.
+- Essai réel sur 12 sites du pilote : 8 trouvés par le SIREN, 3 proposés par le nom, 1 sans
+  résultat ; 1 à 6 secondes par site. Erreurs connues : un site publié par une autre société
+  (CO2 Winery → W Platform), un code de holding (Arlettie, signalé).
+
+### Questions pour Arthur
+
+1. Accord sur la règle (classe 100 %, division 50 %) et sur « G9 bonus » pour les données manquantes ?
+2. Poids : 15 pris sur G1 (40 → 30) et G8 (10 → 5), ou une autre répartition ?
+3. Garde-t-on la recherche par site pour le rendu (activée), ou seulement en démonstration locale ?
+
 ## Route d'API POST /api/score (pour l'interface, Antoine)
 
 Le moteur est appelé par **`POST /api/score`** (fichier `app/backend/app/api/score.py`). La base et

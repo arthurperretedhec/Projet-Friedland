@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.company_lookup import router as company_lookup_router
 from app.api.errors import register_error_handlers
 from app.api.logos import router as logo_router
 from app.api.score import build_scoring_base
@@ -29,6 +30,7 @@ app = FastAPI(title=APP_NAME, lifespan=lifespan)
 register_error_handlers(app)
 app.include_router(score_router)
 app.include_router(logo_router)
+app.include_router(company_lookup_router)
 
 
 @app.get("/api/health")

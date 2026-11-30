@@ -2,6 +2,8 @@
 
 import { type FormEvent, useId } from "react";
 
+import { CompanyLookup } from "@/components/CompanyLookup";
+import { displayName } from "@/lib/companyLookup";
 import {
   DEAL_TYPES,
   type FieldErrors,
@@ -125,6 +127,20 @@ export function ScreeningForm({ values, errors, busy, onChange, onSubmit }: Prop
             onChange={(e) => set("website", e.target.value)}
             placeholder="www.example.com"
             autoComplete="off"
+          />
+          {/* key : un nouveau site efface la carte de l'ancien. */}
+          <CompanyLookup
+            key={values.website}
+            website={values.website}
+            companyName={values.companyName}
+            onUse={(company) =>
+              onChange({
+                ...values,
+                // Un nom déjà saisi par le banquier est gardé ; le secteur proposé remplace le choix.
+                companyName: values.companyName.trim() ? values.companyName : displayName(company.name),
+                sector: company.sector_suggestion ?? values.sector,
+              })
+            }
           />
         </div>
         <div>

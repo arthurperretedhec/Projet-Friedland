@@ -29,21 +29,21 @@ fund-027,Capelia SAS,Capelia fund 6,,,,https://www.cfnews.net/L-actualite/LBO/Le
 fund-028,Capital Croissance,CAIRN Capital III,285,2023,final_close,https://www.dechert.com/knowledge/news/2023/11/dechert-advises-capital-croissance-in-the-fundraising-of-cairn-c.html,"Adviser news, Nov 2023: third fund closed in a single closing at EUR 285m, above its raised hard cap.",2026-11-30,yes
 fund-029,Capital Export SAS,Capital Export III,160,2024,final_close,https://paulhastings.com/news/paul-hastings-advised-capital-export-in-structuring-and-fundraising-of-fund,"Adviser news, March 2024: third flagship fund raised EUR 160m, oversubscribed.",2026-11-30,yes
 fund-030,Capital Grand Est SAS,ReBest,31,2024,first_close,https://www.lejournaldesentreprises.com/article/dangel-mobilise-225-meu-aupres-du-fonds-rebest-de-capital-grand-est-2147866,Regional press: turnaround fund launched in 2024 with an initial EUR 31m.,2026-11-30,yes
-fund-031,CAPZA,,,,,,,,yes
-fund-032,Caravelle SA,,,,,,,,yes
-fund-033,Cathay Capital Private Equity SAS,,,,,,,,yes
-fund-034,Chequers Capital,,,,,,,,yes
-fund-035,Chevrillon & Associes SCA,,,,,,,,yes
-fund-036,Ciclad,,,,,,,,yes
-fund-037,Credit Mutuel Equity,,,,,,,,yes
-fund-038,DEMEA Agro SAS,,,,,,,,yes
-fund-039,Demea Sustainable Investment SA,,,,,,,,yes
-fund-040,Dentressangle Initiatives SAS,,,,,,,,yes
-fund-041,Ekkio Capital SAS,,,,,,,,yes
-fund-042,Elaia,,,,,,,,yes
-fund-043,Elais Capital SAS,,,,,,,,yes
-fund-044,EMZ Partners SAS,,,,,,,,yes
-fund-045,EPF Partners SA,,,,,,,,yes
+fund-031,CAPZA,CAPZA Private Debt 7,1400,2026,first_close,https://www.bloomberg.com/news/articles/2026-02-16/bnp-paribas-alternatives-unit-capza-raises-1-4-billion-for-fund,"Financial press, Feb 2026: private debt fund first close near EUR 1.4bn, final target about EUR 3bn. Latest equity fund: CAPZA 5 Flex Equity, EUR 700m in 2021 (Unquote).",2026-11-30,yes
+fund-032,Caravelle SA,,,,,,Caravelle is an industrial holding investing its own capital; no fund vehicle to record.,2026-11-30,yes
+fund-033,Cathay Capital Private Equity SAS,Cathay Capital Small Cap IV,240,2023,final_close,https://www.cathaycapital.com/cathay-capital-private-equity-announces-final-close-of-e240m-small-cap-iv-fund/,"Company news, June 2023: Small Cap IV final close at EUR 240m (about USD 270m), oversubscribed.",2026-11-30,no
+fund-034,Chequers Capital,Chequers Capital XVIII,1200,2025,final_close,https://www.goodwinlaw.com/en/news-and-events/news/2025/05/announcements-otherindustries-pif-chequers-holds-the-final-close,"Adviser news, May 2025: final close of fund XVIII at its EUR 1.2bn target (placement agent dates it late 2024).",2026-11-30,yes
+fund-035,Chevrillon & Associes SCA,,,,,,Chevrillon is a family investment group investing its own capital; no fund vehicle to record.,2026-11-30,yes
+fund-036,Ciclad,Ciclad 7,190,2025,final_close,https://www.ciclad.com/en/2025/03/31/ciclad-7-closing/,"Company news, March 2025: Ciclad 7 closed at EUR 190m, above Ciclad 6.",2026-11-30,no
+fund-037,Credit Mutuel Equity,,,,,,"Credit Mutuel Equity invests mainly from the bank group's balance sheet; no single latest fund (sister entity launched a EUR 500m infrastructure fund, Siloe). Left empty.",2026-11-30,yes
+fund-038,DEMEA Agro SAS,Cerea Capital III,180,2022,first_close,https://www.unquote.com/france/official-record/3029217/cerea-partners-raises-eur-700m-plus-for-multi-asset-food-and-beverage-funds,Trade press: third buyout fund passed EUR 180m at its initial closing in late June 2022 (target EUR 250m). A newer Agro Dev Industrie fund had a first closing; amount not found.,2026-11-30,yes
+fund-039,Demea Sustainable Investment SA,Paris Fonds Vert,160,2020,final_close,https://www.cfnews.net/L-actualite/Les-Confidentiels-de-CFNEWS/Demeter-boucle-la-levee-de-Paris-Fonds-Vert-327830,"Trade press, early 2020: Paris Fonds Vert closed at EUR 160m. The firm runs several funds; a more recent vehicle may exist.",2026-11-30,yes
+fund-040,Dentressangle Initiatives SAS,,,,,,Dentressangle Initiatives is a family holding investing its own capital; no fund vehicle to record.,2026-11-30,yes
+fund-041,Ekkio Capital SAS,Ekkio Capital V,,2025,,https://www.cfnews.net/L-actualite/LBO/Levee-de-fonds/Ekkio-Capital-confirme-sa-strategie-avec-son-5eme-fonds-694596,Trade press: fifth fund had a first close in Feb 2025 at half its size; amount not given. Fund IV closed at EUR 161m in 2018 (Unquote).,2026-11-30,yes
+fund-042,Elaia,Elaia Deep Tech Seed 3 (DTS3),134,2026,final_close,https://www.elaia.com/wp-content/uploads/2026/03/DTS3-Final-Close-ENG.pdf,"Company press release, March 2026: DTS3 final close at EUR 134m. DV5 had a EUR 120m first close in Feb 2026.",2026-11-30,no
+fund-043,Elais Capital SAS,,,,,,No public fund size or year found for Elais Capital.,2026-11-30,yes
+fund-044,EMZ Partners SAS,EMZ 10,1400,2023,final_close,https://www.goodwinlaw.com/en/news-and-events/news/2024/01/announcements-practices-pif-emz-partners-holds-final-close,"Adviser news, Jan 2024: tenth fund final close (Dec 2023) at EUR 1.4bn, above its EUR 1.2bn target.",2026-11-30,yes
+fund-045,EPF Partners SA,Apax Development Fund (former EPF Partners team),255,,final_close,https://www.cfnews.net/L-actualite/LBO/Levee-de-fonds/Apax-Partners-Development-clot-son-premier-fonds-321031,"Trade press: after Apax bought EPF Partners in 2017, the team's next fund closed at EUR 255m; year not confirmed.",2026-11-30,yes
 fund-046,Equistone Partners France SAS,,,,,,,,yes
 fund-047,Eurazeo SE,,,,,,,,yes
 fund-048,Evolem SA,,,,,,,,yes

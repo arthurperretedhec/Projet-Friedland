@@ -118,10 +118,22 @@ describe("bannerContent", () => {
     expect(c.empty).toBe("No investment identified");
   });
 
+  it("takes Amount and Vintage from the last fund raised; a final close needs no note", () => {
+    const v = { name: "Abenex Industries 9.0", size_eur_m: 150, year: 2026, size_type: "target" as const, source_url: null, to_confirm: false };
+    const c = bannerContent({ ...row("a", 90), profile: profile({ last_vehicle: v }) });
+    expect([c.amount, c.fundLabel, c.amountNote, c.vintage]).toEqual(["€150m", "Abenex Industries 9.0", "target", "2026"]);
+    const final = bannerContent({ ...row("a", 90), profile: profile({ last_vehicle: { ...v, size_type: "final_close" } }) });
+    expect(final.amountNote).toBe("");
+    // Year known, size not: no amount, no note.
+    const yearOnly = bannerContent({ ...row("a", 90), profile: profile({ last_vehicle: { ...v, size_eur_m: null } }) });
+    expect([yearOnly.amount, yearOnly.amountNote, yearOnly.vintage]).toEqual(["", "", "2026"]);
+  });
+
   it("leaves missing data empty instead of failing", () => {
     const c = bannerContent(row("a", 90));
     expect(c.ticket).toBe("");
     expect(c.fundLabel).toBe("");
+    expect([c.amount, c.vintage]).toEqual(["", ""]);
     expect(c.empty).toBe("Portfolio not yet collected");
   });
 });

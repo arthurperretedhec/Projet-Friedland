@@ -20,6 +20,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.data.fund_tickets import FundTicket, load_fund_tickets
+from app.data.fund_vehicles import FundVehicle, load_fund_vehicles
 from app.data.investors import DATA_DIR, InvestorData
 from app.data.portfolio_extended import (
     Holding,
@@ -61,6 +62,8 @@ class ScoringBase:
     tickets: Mapping[str, tuple[FundTicket, ...]] = field(
         default_factory=lambda: MappingProxyType({})
     )
+    # Dernier fonds levé par société de gestion (data/fund_vehicles.csv) : affichage seul.
+    vehicles: Mapping[str, FundVehicle] = field(default_factory=lambda: MappingProxyType({}))
 
 
 def build_scoring_base(
@@ -79,6 +82,7 @@ def build_scoring_base(
         holdings=load_portfolio_extended() if holdings is None else holdings,
         logos=load_logos(),
         tickets=tickets,
+        vehicles=load_fund_vehicles(),
     )
 
 
@@ -198,6 +202,18 @@ class TicketInfo(BaseModel):
     to_confirm: bool
 
 
+class LastVehicle(BaseModel):
+    """Dernier fonds levé par la société de gestion (fund_vehicles.csv) : bandeau « Amount » et
+    « Vintage ». size_type : final_close, first_close ou target (aum_only n'a jamais de taille)."""
+
+    name: str | None
+    size_eur_m: float | None
+    year: int | None
+    size_type: str | None
+    source_url: str | None
+    to_confirm: bool
+
+
 class FundProfile(BaseModel):
     """Fiche de la meilleure stratégie, telle que publiée dans la base (aucun calcul).
 
@@ -221,6 +237,8 @@ class FundProfile(BaseModel):
     logo_white: bool = False  # logo blanc : à afficher en noir sur fond blanc
     logo_verified: bool = False  # True = annuaire France Invest ; False = site, non vérifié
     ticket: TicketInfo | None = None  # None = ticket inconnu
+    # None = aucune taille ni année connue pour le dernier fonds de la société.
+    last_vehicle: LastVehicle | None = None
 
 
 class RankedCompany(CompanyResult):
@@ -268,8 +286,12 @@ def fund_profile(
     operation_sector: str | None = None,
     logos: Mapping[str, tuple[str, bool, str]] | None = None,
     tickets: Mapping[str, tuple[FundTicket, ...]] | None = None,
+    vehicles: Mapping[str, FundVehicle] | None = None,
 ) -> FundProfile:
     row = data.strategies[strategy_id]
+    vehicle = (vehicles or {}).get(str(row["fund_id"]))
+    if vehicle is not None and vehicle.size_eur_m is None and vehicle.year is None:
+        vehicle = None  # ligne vide (rien de public) : le bandeau garde le nom de la base
     ticket = ticket_for_strategy(data, strategy_id, tickets or {})
     logo = (logos or {}).get(str(row["fund_id"]))
     held = (holdings or {}).get(str(row["fund_id"]), ())
@@ -300,6 +322,16 @@ def fund_profile(
         equity_ticket_max_eur_m=_number(row.get("equity_ticket_max_eur_m")),
         target_ev_min_eur_m=_number(row.get("target_ev_min_eur_m")),
         target_ev_max_eur_m=_number(row.get("target_ev_max_eur_m")),
+        last_vehicle=None
+        if vehicle is None
+        else LastVehicle(
+            name=vehicle.name or None,
+            size_eur_m=vehicle.size_eur_m,
+            year=vehicle.year,
+            size_type=vehicle.size_type or None,
+            source_url=vehicle.source_url or None,
+            to_confirm=vehicle.to_confirm,
+        ),
     )
 
 
@@ -381,6 +413,7 @@ def score(payload: ScoreRequest, request: Request) -> ScoreResponse:
                     operation.sector,
                     base.logos,
                     base.tickets,
+                    base.vehicles,
                 ),
             )
             for company in companies
@@ -415,6 +448,7 @@ def _excluded_companies(
                 operation_sector,
                 base.logos,
                 base.tickets,
+                base.vehicles,
             ),
         )
         for fund_id, strategies in grouped.items()

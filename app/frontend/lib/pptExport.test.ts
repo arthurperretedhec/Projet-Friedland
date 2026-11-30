@@ -98,7 +98,19 @@ describe("buildDeck", () => {
     const known = await slidesText([full], { b: null });
     expect(known.texts[0]).toContain("Abenex VI");
     expect(known.texts[0]).toContain("€[10-100]m");
-    expect(known.texts[0].filter((t) => t === "-")).toHaveLength(1); // vintage: not in the database
+    expect(known.texts[0].filter((t) => t === "-")).toHaveLength(1); // vintage unknown
+  });
+
+  it("fills Amount and Vintage from the last fund raised (fund_vehicles.csv)", async () => {
+    const lastVehicle = { name: "Access Fund IX", size_eur_m: 1100, year: 2022, size_type: "first_close" as const, source_url: "https://ex.com", to_confirm: true };
+    const full = { ...row("b", 90), profile: profile({ last_fund_name: "Old name", last_vehicle: lastVehicle }) };
+    const { texts } = await slidesText([full], { b: null });
+    expect(texts[0]).toContain("€1.1bn");
+    expect(texts[0]).toContain("Access Fund IX"); // the vehicle's name wins over the database's
+    expect(texts[0]).not.toContain("Old name");
+    expect(texts[0]).toContain("(first close)");
+    expect(texts[0]).toContain("2022");
+    expect(texts[0].filter((t) => t === "-")).toHaveLength(1); // only the unknown ticket
   });
 
   it("puts the two gradient lines of the reference on a slide master used by every slide", async () => {

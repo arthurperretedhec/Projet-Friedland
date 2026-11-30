@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { type Investment, SECTOR_SHORT } from "@/lib/score";
-import { type BannerRow, fundTicket, investmentText } from "@/lib/selection";
+import { type BannerRow, fundAmount, fundTicket, fundVintage, investmentText } from "@/lib/selection";
 
 // Layout of the "Financial partners" slides of the discussion materials: rounded light-blue headers of
 // equal height, rounded navy frame for the fund part, light-grey frame for the investments, square bullets.
@@ -82,6 +82,8 @@ const CELL = "min-w-0 px-2 text-center text-[12px]";
 export function BannerPreview({ row, sector }: { row: BannerRow; sector: string }) {
   const p = row.profile;
   const ticket = fundTicket(p);
+  const amount = fundAmount(p);
+  const vintage = fundVintage(p);
   const empty = p.holdings_collected ? "No investment identified" : "Portfolio not yet collected";
   const sectorShort = SECTOR_SHORT[sector] ?? sector;
   return (
@@ -107,13 +109,14 @@ export function BannerPreview({ row, sector }: { row: BannerRow; sector: string 
               </span>
             )}
           </div>
-          <div className={`${CELL} text-[#222]`}>
+          <div data-testid="banner-amount" className={`${CELL} text-[#222]`}>
             <span className="font-bold underline" style={{ color: INK }}>
-              n.d.
+              {amount.amount ?? "n.d."}
             </span>
-            {p.last_fund_name && <span className="block break-words">{p.last_fund_name}</span>}
+            {amount.name && <span className="block break-words">{amount.name}</span>}
+            {amount.note && <span className="block italic">({amount.note})</span>}
           </div>
-          <div className={`${CELL} text-[#222]`}>n.d.</div>
+          <div data-testid="banner-vintage" className={`${CELL} text-[#222]`}>{vintage ?? "n.d."}</div>
           <div data-testid="banner-ticket" className="min-w-0 px-1 text-center text-[11.5px] font-bold whitespace-nowrap" style={{ color: INK }}>
             {ticket ?? "n.d."}
           </div>

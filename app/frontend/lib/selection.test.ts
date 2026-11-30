@@ -10,6 +10,7 @@ import {
   setIncluded,
   selectTopInTier,
   topFundIdsInTier,
+  fundSize,
   fundTicket,
   ticketSourceLabel,
   ticketForSlide,
@@ -184,5 +185,15 @@ describe("fundTicket", () => {
     expect(ticketSourceLabel({ ...base, source_type: "internal" })).toBe("Internal intelligence");
     expect(ticketSourceLabel({ ...base, source_type: "web" })).toBe("Web research");
     expect(ticketSourceLabel(null)).toBe("");
+  });
+});
+
+describe("fundSize", () => {
+  it("writes millions, and billions from €1,000m", () => {
+    expect(fundSize(550)).toBe("€550m");
+    expect(fundSize(37.5)).toBe("€37.5m");
+    expect(fundSize(1100)).toBe("€1.1bn");
+    expect(fundSize(10200)).toBe("€10.2bn");
+    expect(fundSize(1000)).toBe("€1bn");
   });
 });

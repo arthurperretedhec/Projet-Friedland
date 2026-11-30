@@ -3,13 +3,92 @@
 How AI tools were used in this project. The assistant adds entries as the work happens; the owner (student, team or
 instructor) reviews them and completes the summary before hand-in.
 
-## Summary (complete before hand-in)
+## Summary
 
-- **Tools:** <e.g. Claude Code (model shown by `/model`), Cline with <model>, any chat assistant>
-- **What AI did:** <code, tests, debugging, design proposals, documents>
-- **What we decided ourselves:** <product scope, stack choice, acceptance criteria, ...>
-- **How we checked AI output:** <tests, `npm run verify`, reviewer agents, hand checks of numbers, trying the app>
-- **One example where the AI was wrong or misleading, and how we caught it:** <...>
+### 1. Tools and what we used them for
+
+We used two AI coding assistants: **Claude Code** (Anthropic, model Opus 5.5), inside the course's
+App Creator kit, and **Codex** (OpenAI).
+
+We used them for:
+- **Planning:** product interview and the four planning documents in `app/docs/`.
+- **Code:** backend (score engine, API, data loaders), frontend screens, data validation scripts.
+- **Tests and debugging:** writing tests, finding and fixing bugs, code reviews by reviewer agents.
+- **Data:** reading fund websites to collect portfolio holdings, reconciling financial criteria and
+  their sources.
+- **Slides:** the AI helped us structure the presentation and phrase some slide texts in English.
+  It did not make the slides on its own: we chose the message, the content, the figures and the
+  layout, and wrote and edited the slides ourselves.
+
+**Language support.** None of us is a native English speaker, and the course asks for an English
+repository. We worked and decided in French, and used the AI to:
+- write code comments, documentation, commit messages and pull request descriptions in clear English;
+- translate the interface and the score explanations from French to English;
+- write one-line English summaries of French company descriptions published by the funds.
+
+We reviewed the English texts ourselves before each commit. AI-written summaries and AI-assigned
+sectors are flagged in the data (`description_short_by = ai_summary`, `sector_by = ai_classified`),
+so a reader can always tell them apart from what the fund published.
+
+### 2. Our workflow
+
+1. **Plan before code.** A product interview with the AI produced four documents (`app/docs/product.md`,
+   `architecture.md`, `acceptance.md`, `plan.md`), which we corrected and agreed before any code was written.
+2. **Small steps, human approval.** The kit's rules (`AGENTS.md`) make the AI explain each change and
+   wait for approval before editing files, committing or pushing. We used its skills
+   (`product-interview`, `build-feature`, `test-and-check`, `review-changes`) and specialised agents.
+3. **One branch and one pull request per piece of work**, reviewed by another member before merging.
+   Commits made with AI help carry a `Co-Authored-By` trailer.
+4. **Automated checks on every pull request.** GitHub CI runs `npm run verify` (lint, backend and
+   frontend tests, build, browser test). A pull request is merged only when it passes.
+5. **AI review loops.** For the score engine, read-only reviewer agents (`code-reviewer`,
+   `test-reviewer`) checked the code in two rounds. We fixed their findings and re-ran the tests.
+6. **Data collection with sources.** To collect fund holdings, the AI read each fund's own public
+   website (several sites in parallel). It kept only companies the site marks as currently held, and
+   recorded the source page and collection date on every row. Funds whose website does not tell held
+   from exited companies were skipped rather than guessed.
+
+### 3. Examples where the AI was wrong or misleading, and how we caught them
+
+- **A decision that was never taken.** In the planning documents, the AI wrote that the matching
+  "will rely on NAF codes", while we had only mentioned it as an option. It also placed the matching
+  under "not in the MVP" because we had said "database first". *Caught* by Constantin when reading the
+  drafts; both documents were corrected.
+- **A calculation bug hidden by easy tests.** The first score engine tests used only round numbers.
+  A floating-point error made exact boundary cases score wrong (e.g. 2.24 / 22.4 = 10 % scored as
+  "partial"). *Caught* by the test-reviewer agent, reproduced, then fixed with 43 new tests.
+- **A wrong summary of a web page.** While collecting EMZ Partners' holdings, the page summary said
+  "39 companies, none in portfolio, all realised". The page text showed 47 companies marked
+  "Portfolio", and each company page confirmed it. *Caught* by checking the verbatim page text
+  against the summary.
+- **The wrong company's website.** The web address we had for Finadvance led to a personal-finance
+  blog, and a first search for Ocean Peak returned a Canadian mortgage firm. *Caught* because every
+  site was checked to belong to the right French fund before any data was taken; no data was added.
+- **A false alarm in a code review.** During the review of a pull request, the AI said a teammate had
+  changed the score engine's logic. When Constantin asked for details, a fresh comparison showed that
+  only labels had been translated: the AI had compared with an out-of-date local copy. The review
+  comment was corrected before it was posted.
+
+### 4. What we verified ourselves, and how
+
+- **Tests:** `npm run verify` before every pull request (over 400 backend tests, frontend unit tests,
+  browser checks at laptop and phone widths) and again in GitHub CI.
+- **Number checks:** the score engine's expected results were worked out by hand
+  (cases SC1–SC4 in `app/docs/acceptance.md`) and compared with the engine's output.
+- **Data checks:** a validator (`app/backend/scripts/validate_dataset.py`, run by the test suite)
+  checks the number of funds and strategies, unique IDs, links between tables, positive amounts and
+  minimum ≤ maximum. Every holding row has a source URL and a collection date.
+- **Manual spot checks:** for each batch of holdings, we compared sample rows with the funds' own websites.
+- **Peer review:** every pull request was read and approved by another member before merging.
+- **Trying the app:** we ran the screening on test cases and checked the ranking and the score
+  explanations by hand.
+
+### 5. What we decided ourselves
+
+The product and its users (M&A bankers, French financial buyers only), the rejection of plain keyword
+matching, the score criteria, weights and tier thresholds, the data rules (free public sources, no
+paid databases, no personal contact data), the visual design brief, and which funds and rows to keep
+or leave out. The AI proposed; the team decided.
 
 ## Log
 
@@ -39,3 +118,4 @@ instructor) reviews them and completes the summary before hand-in.
 | 2026-11-29 | Arthur Perret | Second review round on the ticket filter (code-reviewer, test-reviewer): 0 blocker. Claude Code fixed the test major (the one-bound Amethis Europe test could not fail: redone on a synthetic workbook) and the minors (approximate label now excludes the identical one, 3 decimals when ticket and bound would look equal, stability test with and without the workbook, build-up and screen snapshots, full base 153 vs screen 145 figures in the docs, architecture.md decision row). AI mistake caught: the confidence figures were presented as "what the app shows" although they were computed on the 153 strategies, not the 145 on screen | pytest 412 passed, ruff clean, `npm run verify` 8/8 (exit 0); no third review round (Arthur's decision) | accepted by Arthur |
 | 2026-11-29 | Simon | Codex reconciled public financial evidence with the WIP, aligned ticket display with scoring and tested the tolerance boundaries. | Official source checks, before/after coverage and repository tests | pending owner review |
 | 2026-11-29 | Simon | Codex corrected the open Astorg EV bound, ticket precision, source labels and evidence after the final review. | Official source checks and regression tests | pending owner review |
+| 2026-11-29 | Constantin Sorel | Claude Code read the portfolio pages of about 90 funds' own websites (in parallel, one reader per fund) and wrote holdings batches 2a to 6: about 900 current holdings for 44 more funds (60 of 112 in total), each with its source page and collection date; English one-line summaries and sector codes written by the AI and flagged `ai_summary` / `ai_classified`. Rules applied: exits left out per each site's own status; funds whose site does not tell held from exited companies skipped (about 50); rows with no published country but likely outside France left out. AI errors caught: a page summary claiming EMZ had no current holdings (the page text showed 47); a wrong website for Finadvance (a blog) not used; three EMZ links pointing to another company left blank | spot checks of sample rows against the funds' websites for each batch; `npm run verify` passed before each PR; peer review of each PR | accepted |

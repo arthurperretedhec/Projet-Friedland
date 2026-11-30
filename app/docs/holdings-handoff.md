@@ -84,3 +84,17 @@ SORIDEC, 063 Isatis, 064 IXO, 068 LFPI, 070 M Capital, 071 MBO & Co, 072 Meaning
 030 Capital Grand Est, 033 Cathay, 042 Elaia, 006 Alba Infra, 059 InfraVia, 073 Meridiam; without a website in the
 base: 043 Elaïs, 078 Moringa, 083 Nord Croissance, 090 Phillimore, 112 Yotta. fund-035 Chevrillon waits for the
 confidential list.
+
+## Batch 7, lot 2 (2026-11-30, Antoine Rossignol with Claude Code)
+
+Branch `antoine/holdings-batch-7-lot2` (stacked on lot 1). Same method: official websites only, current holdings only.
+
+| fund_id | Fund | Added | Where the data is | Notes |
+|---|---|---|---|---|
+| fund-040 | Dentressangle Initiatives | 11 | https://www.dentressangle.com/fr/dentressanglecapital/ : "Nos participations majoritaires" vs "Nos participations cédées" (6, left out); one page per company: head office, year | Teklynx has no page yet (404): name and activity from the list, no year. |
+| fund-052 | Galia Gestion | 38 | https://galia-gestion.com/nos-participations-actuelles with the "Portefeuille = Active" filter (99 "Cédée" left out); each card opens a panel: website, operation, sector, entry year, activity | Country only when the text says "français(e)". |
+| fund-060 | Initiative & Finance | 42 | https://www.initiative-finance.com/investissements/ with the "Actifs" filter (50 "Cédés" left out); one page per company: date, operation, region, sector | CSD Ingénieurs = Switzerland, Distec = "Benelux; France" (from the text). |
+
+Skipped in lot 2: fund-049 Extendam (hotel assets, and the page says "liste non exhaustive, certains actifs peuvent
+avoir été cédés" without saying which), fund-062 IRDI SORIDEC (199 companies "accompagnées depuis sa création",
+current and exited mixed with no status).

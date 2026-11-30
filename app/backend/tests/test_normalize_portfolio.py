@@ -167,3 +167,15 @@ def test_shipped_file_follows_the_format() -> None:
             or all(date.match(d) for d in dates.split("; "))
             or (norm.normalize_date(dates) is None)
         ), name
+
+
+def test_descriptions_from_company_sites_name_their_page() -> None:
+    """A description taken from the company's own site (not the fund's page) says where it comes
+    from in company_description_url; an empty value means the fund's page (source_url)."""
+    with DATA_FILE.open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    for row in rows:
+        url = row.get("company_description_url", "")
+        if url:
+            assert url.startswith(("http://", "https://")), row["company_name"]
+            assert row["company_description"].strip(), row["company_name"]

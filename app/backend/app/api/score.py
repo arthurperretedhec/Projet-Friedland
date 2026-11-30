@@ -113,9 +113,15 @@ class ScoreRequest(BaseModel):
 
     deal_type: str = Field(description="Type d'opération : " + ", ".join(DEAL_TYPES))
     sector: str = Field(description="Secteur de l'entreprise : " + ", ".join(OPERATION_SECTORS))
-    equity_ticket_eur_m: float = Field(gt=0, description="Fonds propres recherchés, en M€")
+    # allow_inf_nan=False : Infinity, -Infinity, NaN (et 1e999, lu comme l'infini) sont refusés.
+    # Sans lui, un ticket infini passait (200) et gardait les fonds sans ticket maximum publié.
+    equity_ticket_eur_m: float = Field(
+        gt=0, allow_inf_nan=False, description="Fonds propres recherchés, en M€"
+    )
     stake_sought: str = Field(description="Position recherchée : majority ou minority")
-    enterprise_value_eur_m: float = Field(gt=0, description="Valeur d'entreprise estimée, en M€")
+    enterprise_value_eur_m: float = Field(
+        gt=0, allow_inf_nan=False, description="Valeur d'entreprise estimée, en M€"
+    )
     company_name: str | None = Field(default=None, description="Nom de l'entreprise (facultatif)")
     operation_id: str | None = Field(default=None, description="Identifiant (facultatif)")
     analysis_date: date | None = Field(

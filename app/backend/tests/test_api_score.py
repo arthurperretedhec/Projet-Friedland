@@ -131,6 +131,96 @@ def test_single_invalid_field(client, change, field, message):
     assert details[0]["message"].startswith(message)
 
 
+FINITE_MESSAGE = "must be a finite number (Infinity and NaN are not accepted)"
+
+
+def _post_raw(client, ticket: str, ev: str):
+    """Corps JSON écrit à la main : Infinity, NaN et 1e999 ne sont pas du JSON standard, mais le
+    lecteur JSON de Python les accepte (1e999 devient l'infini)."""
+    body = (
+        '{"deal_type": "primary_lbo", "sector": "industrials", "stake_sought": "majority", '
+        f'"equity_ticket_eur_m": {ticket}, "enterprise_value_eur_m": {ev}}}'
+    )
+    return client.post("/api/score", content=body, headers={"content-type": "application/json"})
+
+
+@pytest.mark.parametrize(
+    ("ticket", "ev", "field"),
+    [
+        ("Infinity", "40", "equity_ticket_eur_m"),  # accepté (200) avant la correction
+        ("1e999", "40", "equity_ticket_eur_m"),  # même infini, écrit autrement
+        ("15", "NaN", "enterprise_value_eur_m"),  # refusé avant, mais avec « > 0 »
+        ("15", "Infinity", "enterprise_value_eur_m"),
+        ("NaN", "40", "equity_ticket_eur_m"),
+        ("-Infinity", "40", "equity_ticket_eur_m"),  # relecture : refusé avant « > 0 »
+        ('"inf"', "40", "equity_ticket_eur_m"),  # texte : pydantic le lit aussi comme l'infini
+    ],
+)
+def test_infinity_and_nan_are_refused_with_a_clear_message(client, ticket, ev, field):
+    response = _post_raw(client, ticket, ev)
+    assert response.status_code == 422
+    assert response.json()["error"]["details"] == [{"field": field, "message": FINITE_MESSAGE}]
+
+
+def test_both_amounts_non_finite_give_one_detail_per_field(client):
+    details = _post_raw(client, "Infinity", "NaN").json()["error"]["details"]
+    assert details == [
+        {"field": "equity_ticket_eur_m", "message": FINITE_MESSAGE},
+        {"field": "enterprise_value_eur_m", "message": FINITE_MESSAGE},
+    ]
+
+
+def test_minority_deal_applies_the_minority_lead_capacity_rule(client):
+    """G6 sur une opération minoritaire (scoring.md, « Capacité à mener ») :
+    MINORITY_CAPITAL_PARTNER 15 / 15 ; CONTROL_POSSIBLE et CONTROL_NOT_VERIFIED 7,5 / 15 ;
+    autres rôles 0. Valeurs écrites à la main depuis la règle, pas tirées du moteur."""
+    expected = {
+        "MINORITY_CAPITAL_PARTNER": ("full", 15.0),
+        "CONTROL_POSSIBLE": ("partial", 7.5),
+        "CONTROL_NOT_VERIFIED": ("partial", 7.5),
+    }
+    payload = {
+        "deal_type": "growth",
+        "sector": "software_it",
+        "stake_sought": "minority",
+        "equity_ticket_eur_m": 8,
+        "enterprise_value_eur_m": 30,
+    }
+    response = client.post("/api/score", json=payload)
+    assert response.status_code == 200
+    companies = response.json()["companies"]
+    assert companies
+    strategies = client.app.state.investor_data.strategies
+    seen = set()
+    for company in companies:
+        role = strategies[company["best_strategy_id"]]["buyer_role"]
+        g6 = next(c for c in company["criteria"] if c["id"] == "G6")
+        status, points = expected.get(role, ("none", 0.0))
+        assert (g6["status"], g6["points"], g6["max_points"]) == (status, points, 15.0), role
+        assert "minority" in g6["explanation"]
+        seen.add(status)
+    # Le test n'a de sens que si la règle est exercée sur ses trois niveaux.
+    assert seen == {"full", "partial", "none"}
+
+    # Même opération en majoritaire : un fonds de contrôle classé dans les deux cas passe de
+    # 7,5 / 15 (minoritaire) à 15 / 15 (majoritaire).
+    majority = client.post("/api/score", json={**payload, "stake_sought": "majority"}).json()
+    g6_majority = {
+        c["best_strategy_id"]: next(k for k in c["criteria"] if k["id"] == "G6")
+        for c in majority["companies"]
+    }
+    control_in_both = [
+        c["best_strategy_id"]
+        for c in companies
+        if strategies[c["best_strategy_id"]]["buyer_role"] == "CONTROL_POSSIBLE"
+        and c["best_strategy_id"] in g6_majority
+    ]
+    assert control_in_both  # sinon la comparaison ne vérifierait rien
+    for strategy_id in control_in_both:
+        g6 = g6_majority[strategy_id]
+        assert (g6["status"], g6["points"]) == ("full", 15.0), strategy_id
+
+
 def test_missing_required_field(client):
     payload = {k: v for k, v in LBO_SMALL.items() if k != "sector"}
     details = client.post("/api/score", json=payload).json()["error"]["details"]

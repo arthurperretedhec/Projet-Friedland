@@ -216,9 +216,9 @@ même site : Next.js transmet `/api/*` au backend.
 |---|---|---|
 | `deal_type` | oui | `primary_lbo`, `secondary_lbo`, `build_up`, `growth`, `carve_out` |
 | `sector` | oui | `software_it`, `healthcare`, `business_services`, `industrials`, `consumer_retail`, `food_beverage`, `financial_services`, `education`, `energy_environment`, `construction_real_estate`, `transport_logistics`, `media_telecom`, `agriculture` (pas `generalist`) |
-| `equity_ticket_eur_m` | oui | nombre > 0 (fonds propres recherchés, M€) |
+| `equity_ticket_eur_m` | oui | nombre fini > 0 (fonds propres recherchés, M€) ; `Infinity`, `NaN` et `1e999` refusés |
 | `stake_sought` | oui | `majority` ou `minority` |
-| `enterprise_value_eur_m` | oui | nombre > 0 (M€) ; demandé par le format, mais pas noté en v2 |
+| `enterprise_value_eur_m` | oui | nombre fini > 0 (M€) ; `Infinity`, `NaN` et `1e999` refusés ; demandé par le format, mais pas noté en v2 |
 | `company_name` | non | texte ; par défaut « Opération sans nom » |
 | `operation_id` | non | texte ; par défaut « operation » |
 | `analysis_date` | non | AAAA-MM-JJ ; par défaut la date du jour (sans effet sur le score en v2) |
@@ -303,23 +303,33 @@ sur 58) :
 
 ### Erreur (422)
 
-Format commun d'architecture.md, messages en français, un détail par champ fautif :
+Format commun d'architecture.md, un détail par champ fautif. Les messages sont **en anglais**
+depuis la traduction de l'application (2026-11-27), comme l'interface :
 
 ```json
 {
   "error": {
     "code": "invalid_request",
-    "message": "Requête invalide : sector : secteur inconnu « aerospace » ; valeurs autorisées : software_it, ... ; equity_ticket_eur_m : doit être strictement supérieur à 0",
+    "message": "Invalid request: sector: unknown sector \"aerospace\"; allowed values: software_it, ...; equity_ticket_eur_m: must be strictly greater than 0",
     "details": [
-      {"field": "sector", "message": "secteur inconnu « aerospace » ; valeurs autorisées : software_it, ..."},
-      {"field": "equity_ticket_eur_m", "message": "doit être strictement supérieur à 0"}
+      {"field": "sector", "message": "unknown sector \"aerospace\"; allowed values: software_it, ..."},
+      {"field": "equity_ticket_eur_m", "message": "must be strictly greater than 0"}
     ]
   }
 }
 ```
 
-Autres messages : « champ obligatoire manquant », « champ inconnu », « doit être un nombre »,
-« date invalide (format attendu : AAAA-MM-JJ) », « JSON invalide ».
+Autres messages : « required field missing », « unknown field », « must be a number »,
+« invalid date (expected format: YYYY-MM-DD) », « invalid JSON », et, depuis le 2026-11-30,
+« must be a finite number (Infinity and NaN are not accepted) » pour un ticket ou une VE
+`Infinity`, `-Infinity`, `NaN` ou `1e999` ; les textes `"inf"` ou `"nan"` aussi. Le lecteur JSON de Python accepte ces valeurs,
+qui ne sont pas du JSON standard. Avant la correction (observé le 2026-11-30 sur `main` `c01a2e6`,
+via la route), un ticket infini était accepté (200, 23 sociétés classées pour un LBO industrie,
+VE 40) et `NaN` était refusé avec le message trompeur « must be strictly greater than 0 ».
+Aucun classement ne change pour des montants finis : le Tier 1 du cas test commun (9 sociétés à
+25 M€, 5 à 80 M€) reste vérifié par `test_tier1_differs_between_a_25m_and_an_80m_ticket`
+(SC9). **Limite connue** : aucun plafond n'est fixé ; un ticket fini mais absurde (`1e308`) est
+encore accepté et garde les fonds sans ticket maximum publié.
 
 ## À quoi il sert
 

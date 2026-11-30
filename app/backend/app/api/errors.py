@@ -1,6 +1,7 @@
 """Erreurs de l'API au format commun d'architecture.md : {"error": {"code", "message", "details"}}.
 
-Les erreurs de validation (FastAPI / pydantic) sont traduites en français, champ par champ, pour
+Les erreurs de validation (FastAPI / pydantic) sont réécrites en messages courts en anglais (langue
+de l'interface depuis le 2026-11-27), champ par champ, pour
 que l'interface puisse les afficher telles quelles.
 """
 
@@ -17,7 +18,7 @@ _MESSAGES = {
     "extra_forbidden": "unknown field",
     "float_parsing": "must be a number",
     "float_type": "must be a number",
-    "finite_number": "must be a finite number",
+    "finite_number": "must be a finite number (Infinity and NaN are not accepted)",
     "string_type": "must be text",
     "date_parsing": "invalid date (expected format: YYYY-MM-DD)",
     "date_from_datetime_parsing": "invalid date (expected format: YYYY-MM-DD)",
@@ -28,7 +29,7 @@ _MESSAGES = {
 }
 
 
-def _french(error: dict[str, Any]) -> str:
+def _message(error: dict[str, Any]) -> str:
     kind = error.get("type", "")
     ctx = error.get("ctx") or {}
     if kind == "greater_than":
@@ -36,7 +37,7 @@ def _french(error: dict[str, Any]) -> str:
         shown = int(gt) if isinstance(gt, float) and gt.is_integer() else gt
         return f"must be strictly greater than {shown}"
     if kind == "value_error":
-        # Nos propres validateurs écrivent déjà en français.
+        # Nos propres validateurs écrivent déjà le message final (en anglais).
         return str(ctx.get("error", error.get("msg", ""))).removeprefix("Value error, ")
     return _MESSAGES.get(kind, error.get("msg", "invalid value"))
 
@@ -49,7 +50,7 @@ def _field(error: dict[str, Any]) -> str:
 
 
 async def _validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
-    details = [{"field": _field(e), "message": _french(e)} for e in exc.errors()]
+    details = [{"field": _field(e), "message": _message(e)} for e in exc.errors()]
     message = "Invalid request: " + "; ".join(f"{d['field']}: {d['message']}" for d in details)
     return JSONResponse(
         status_code=422,

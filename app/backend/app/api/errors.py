@@ -36,6 +36,10 @@ def _message(error: dict[str, Any]) -> str:
         gt = ctx.get("gt")
         shown = int(gt) if isinstance(gt, float) and gt.is_integer() else gt
         return f"must be strictly greater than {shown}"
+    if kind == "less_than_equal":
+        le = ctx.get("le")
+        shown = int(le) if isinstance(le, (int, float)) and float(le).is_integer() else le
+        return f"must be at most {shown} (amounts are in €m)"
     if kind == "value_error":
         # Nos propres validateurs écrivent déjà le message final (en anglais).
         return str(ctx.get("error", error.get("msg", ""))).removeprefix("Value error, ")

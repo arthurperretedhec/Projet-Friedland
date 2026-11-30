@@ -216,9 +216,9 @@ même site : Next.js transmet `/api/*` au backend.
 |---|---|---|
 | `deal_type` | oui | `primary_lbo`, `secondary_lbo`, `build_up`, `growth`, `carve_out` |
 | `sector` | oui | `software_it`, `healthcare`, `business_services`, `industrials`, `consumer_retail`, `food_beverage`, `financial_services`, `education`, `energy_environment`, `construction_real_estate`, `transport_logistics`, `media_telecom`, `agriculture` (pas `generalist`) |
-| `equity_ticket_eur_m` | oui | nombre fini > 0 (fonds propres recherchés, M€) ; `Infinity`, `NaN` et `1e999` refusés |
+| `equity_ticket_eur_m` | oui | vrai nombre JSON, > 0 et ≤ 100 000 (fonds propres recherchés, M€) ; refusés : `Infinity`, `NaN`, `1e999`, `true`, `"15"` |
 | `stake_sought` | oui | `majority` ou `minority` |
-| `enterprise_value_eur_m` | oui | nombre fini > 0 (M€) ; `Infinity`, `NaN` et `1e999` refusés ; demandé par le format, mais pas noté en v2 |
+| `enterprise_value_eur_m` | oui | vrai nombre JSON, > 0 et ≤ 100 000 (M€) ; mêmes refus que le ticket ; demandé par le format, mais pas noté en v2 |
 | `company_name` | non | texte ; par défaut « Opération sans nom » |
 | `operation_id` | non | texte ; par défaut « operation » |
 | `analysis_date` | non | AAAA-MM-JJ ; par défaut la date du jour (sans effet sur le score en v2) |
@@ -322,14 +322,18 @@ depuis la traduction de l'application (2026-11-27), comme l'interface :
 Autres messages : « required field missing », « unknown field », « must be a number »,
 « invalid date (expected format: YYYY-MM-DD) », « invalid JSON », et, depuis le 2026-11-30,
 « must be a finite number (Infinity and NaN are not accepted) » pour un ticket ou une VE
-`Infinity`, `-Infinity`, `NaN` ou `1e999` ; les textes `"inf"` ou `"nan"` aussi. Le lecteur JSON de Python accepte ces valeurs,
-qui ne sont pas du JSON standard. Avant la correction (observé le 2026-11-30 sur `main` `c01a2e6`,
+`Infinity`, `-Infinity`, `NaN` ou `1e999` (le lecteur JSON de Python accepte ces valeurs, qui ne
+sont pas du JSON standard), et « must be at most 100000 (amounts are in €m) » au-delà de
+100 000 M€ (100 Md€, même garde-fou que le formulaire). Les montants doivent être de **vrais
+nombres JSON** (mode strict) : `true`, `false`, `"15"`, `"inf"` ou `"1_000"` donnent « must be a
+number » ; `15` et `15.5` restent acceptés. Une valeur refusée recopiée dans un message
+(type d'opération, secteur, position) est **raccourcie à 40 caractères** suivis de « … ». Avant la correction (observé le 2026-11-30 sur `main` `c01a2e6`,
 via la route), un ticket infini était accepté (200, 23 sociétés classées pour un LBO industrie,
 VE 40) et `NaN` était refusé avec le message trompeur « must be strictly greater than 0 ».
 Aucun classement ne change pour des montants finis : le Tier 1 du cas test commun (9 sociétés à
 25 M€, 5 à 80 M€) reste vérifié par `test_tier1_differs_between_a_25m_and_an_80m_ticket`
-(SC9). **Limite connue** : aucun plafond n'est fixé ; un ticket fini mais absurde (`1e308`) est
-encore accepté et garde les fonds sans ticket maximum publié.
+(SC9). Avant le plafond, un ticket fini mais absurde (`1e308`) était accepté de la même façon ;
+avant le mode strict, `true` valait un ticket de 1 M€ et `"15"` était lu comme 15.
 
 ## À quoi il sert
 

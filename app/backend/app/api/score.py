@@ -99,10 +99,22 @@ def load_logos(path: Path | None = None) -> Mapping[str, tuple[str, bool, str]]:
         )
 
 
+# Plafond des montants (M€) : 100 000 M€ = 100 Md€, au-delà c'est une faute de frappe (même
+# garde-fou que le formulaire, MAX_AMOUNT_EUR_M dans frontend/lib/score.ts).
+MAX_AMOUNT_EUR_M = 100_000
+# Longueur maximale d'une valeur refusée recopiée dans le message d'erreur.
+_ECHO_MAX = 40
+
+
+def _shown(value: str) -> str:
+    return value if len(value) <= _ECHO_MAX else value[:_ECHO_MAX] + "…"
+
+
 def _allowed(value: str, allowed: tuple[str, ...], what: str) -> str:
-    """`what` : début de phrase accordé, par exemple « position inconnue »."""
+    """`what` : début de phrase, par exemple « unknown stake ». La valeur refusée est raccourcie
+    à 40 caractères dans le message."""
     if value not in allowed:
-        raise ValueError(f'{what} "{value}"; allowed values: {", ".join(allowed)}')
+        raise ValueError(f'{what} "{_shown(value)}"; allowed values: {", ".join(allowed)}')
     return value
 
 
@@ -113,14 +125,23 @@ class ScoreRequest(BaseModel):
 
     deal_type: str = Field(description="Type d'opération : " + ", ".join(DEAL_TYPES))
     sector: str = Field(description="Secteur de l'entreprise : " + ", ".join(OPERATION_SECTORS))
-    # allow_inf_nan=False : Infinity, -Infinity, NaN (et 1e999, lu comme l'infini) sont refusés.
-    # Sans lui, un ticket infini passait (200) et gardait les fonds sans ticket maximum publié.
+    # Montants : vrais nombres JSON (strict : true et "15" refusés), finis (allow_inf_nan=False :
+    # Infinity, NaN et 1e999 refusés), entre 0 exclu et MAX_AMOUNT_EUR_M inclus. Sans ces gardes,
+    # un ticket infini ou absurde (1e308) passait (200) et gardait les fonds sans ticket maximum.
     equity_ticket_eur_m: float = Field(
-        gt=0, allow_inf_nan=False, description="Fonds propres recherchés, en M€"
+        gt=0,
+        le=MAX_AMOUNT_EUR_M,
+        strict=True,
+        allow_inf_nan=False,
+        description="Fonds propres recherchés, en M€",
     )
     stake_sought: str = Field(description="Position recherchée : majority ou minority")
     enterprise_value_eur_m: float = Field(
-        gt=0, allow_inf_nan=False, description="Valeur d'entreprise estimée, en M€"
+        gt=0,
+        le=MAX_AMOUNT_EUR_M,
+        strict=True,
+        allow_inf_nan=False,
+        description="Valeur d'entreprise estimée, en M€",
     )
     company_name: str | None = Field(default=None, description="Nom de l'entreprise (facultatif)")
     operation_id: str | None = Field(default=None, description="Identifiant (facultatif)")

@@ -153,7 +153,6 @@ def _post_raw(client, ticket: str, ev: str):
         ("15", "Infinity", "enterprise_value_eur_m"),
         ("NaN", "40", "equity_ticket_eur_m"),
         ("-Infinity", "40", "equity_ticket_eur_m"),  # relecture : refusé avant « > 0 »
-        ('"inf"', "40", "equity_ticket_eur_m"),  # texte : pydantic le lit aussi comme l'infini
     ],
 )
 def test_infinity_and_nan_are_refused_with_a_clear_message(client, ticket, ev, field):
@@ -168,6 +167,50 @@ def test_both_amounts_non_finite_give_one_detail_per_field(client):
         {"field": "equity_ticket_eur_m", "message": FINITE_MESSAGE},
         {"field": "enterprise_value_eur_m", "message": FINITE_MESSAGE},
     ]
+
+
+MAX_MESSAGE = "must be at most 100000 (amounts are in €m)"
+
+
+@pytest.mark.parametrize(
+    ("ticket", "ev", "field"),
+    [
+        ("100001", "200000", "equity_ticket_eur_m"),
+        ("15", "1e308", "enterprise_value_eur_m"),  # fini mais absurde : accepté (200) avant
+        ("1e308", "40", "equity_ticket_eur_m"),
+    ],
+)
+def test_amounts_above_100_000_eur_m_are_refused(client, ticket, ev, field):
+    details = _post_raw(client, ticket, ev).json()["error"]["details"]
+    assert {"field": field, "message": MAX_MESSAGE} in details
+
+
+def test_amounts_exactly_at_the_cap_are_accepted(client):
+    assert _post_raw(client, "100000", "100000").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "ticket",
+    ["true", "false", '"15"', '"inf"', '"1_000"'],  # true et "15" acceptés (200) avant
+)
+def test_amounts_must_be_real_json_numbers(client, ticket):
+    details = _post_raw(client, ticket, "40").json()["error"]["details"]
+    assert details == [{"field": "equity_ticket_eur_m", "message": "must be a number"}]
+
+
+def test_integer_and_decimal_json_numbers_stay_accepted(client):
+    assert _post_raw(client, "15", "40").status_code == 200
+    assert _post_raw(client, "15.5", "40.25").status_code == 200
+
+
+def test_refused_values_are_shortened_in_the_error_message(client):
+    long_value = "x" * 5000
+    response = client.post("/api/score", json={**LBO_SMALL, "deal_type": long_value})
+    error = response.json()["error"]
+    detail = error["details"][0]["message"]
+    assert detail.startswith('unknown deal type "' + "x" * 40 + '…"; allowed values: ')
+    assert long_value not in error["message"]
+    assert len(response.content) < 1000
 
 
 def test_minority_deal_applies_the_minority_lead_capacity_rule(client):

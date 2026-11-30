@@ -198,13 +198,15 @@ def test_confidence_spread_snapshot(data):
     # 2026-11-29 : même chemin que l'application (classeur des tickets + tolérance 0,75 / 1,25) :
     # Enrichissement : deux stratégies sortent (AREV et Verdoso). La confiance
     # est élevée pour 47, moyenne pour 26 et faible pour 4 stratégies classées.
+    # 2026-11-30 : ticket d'Alpha PE 50–125 : 15 < 37,5 -> Alpha (confiance faible) sort :
+    # 76 classées, 77 exclues ; faible 4 -> 3.
     result = score_operation_on_base(LBO_SMALL, data, tickets=load_fund_tickets())
     levels = [r.confidence.level for r in result.ranked]
-    assert (len(result.ranked), len(result.excluded)) == (77, 76), DATA_CHANGED
+    assert (len(result.ranked), len(result.excluded)) == (76, 77), DATA_CHANGED
     assert (levels.count("high"), levels.count("medium"), levels.count("low")) == (
         47,
         26,
-        4,
+        3,
     ), DATA_CHANGED
 
 

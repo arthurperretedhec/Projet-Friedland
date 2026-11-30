@@ -452,11 +452,13 @@ def test_screen_counts_through_the_route(client):
         },
     ).json()
     # Deux sorties : 15 < 25 × 0,75 (AREV) et 15 > 10 × 1,25 (Verdoso).
+    # 2026-11-30 : ticket d'Alpha PE 50–125 (alphape.com) : 15 < 50 × 0,75 = 37,5 -> sa seule
+    # stratégie sort : 73 -> 72 classées, 72 -> 73 exclues, 65 -> 64 sociétés.
     assert body["counts"] == {
         "strategies_total": 145,
-        "strategies_ranked": 73,
-        "strategies_excluded": 72,
-        "companies_ranked": 65,
+        "strategies_ranked": 72,
+        "strategies_excluded": 73,
+        "companies_ranked": 64,
     }, DATA_CHANGED
 
 

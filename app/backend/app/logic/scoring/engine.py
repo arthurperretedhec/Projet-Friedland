@@ -499,10 +499,12 @@ def load_config(raw: Mapping[str, Any] | None = None) -> ScoringConfig:
     for criterion in active_graded:
         _check_graded(criterion)
 
-    total = sum(c.weight or 0 for c in active_graded)
+    # Les critères bonus s'ajoutent aux 100 points : ils ne comptent pas dans ce total.
+    total = sum(c.weight or 0 for c in active_graded if not c.bonus)
     if abs(total - 100) > 1e-9:
         raise ConfigError(
-            f"Les poids des critères graduels actifs font {_fmt(total)}, ils doivent faire 100"
+            f"Les poids des critères graduels actifs (hors bonus) font {_fmt(total)}, "
+            "ils doivent faire 100"
         )
 
     active = sum(c.enabled for c in all_criteria)
@@ -627,9 +629,11 @@ def _score_fund(op: Operation, fund: Fund, config: ScoringConfig) -> FundResult:
                     points=points,
                     max_points=weight,
                     explanation=explanation,
+                    bonus=criterion.bonus,
                 )
             )
-        score = _round(total, "0.1")
+        # Un critère bonus peut faire dépasser 100 : le score reste plafonné à 100.
+        score = _round(min(total, Decimal(100)), "0.1")
         # Une donnée manquante = une entrée de `missing` (chaque critère en ajoute au plus une, y
         # compris une borne de VE absente en v1, où le critère reste calculé sur l'autre borne).
         confidence = _confidence(len(criteria) - len(missing), len(criteria), missing, config)
@@ -687,8 +691,9 @@ def _ranking_key(
 ) -> tuple[float, int, float, int, str]:
     """Ordre du classement, règle de départage incluse :
     1. score le plus haut ; 2. le moins de données manquantes ; 3. v1 : le plus de points sur le
-    critère `tie_break_criterion` (secteur) ; v2 : la meilleure qualité de source
-    (`tie_break_source_quality`) ; 4. strategy_id par ordre alphabétique (toujours le même ordre).
+    critère `tie_break_criterion` (v1 : secteur ; avec NAF : bonus G9, qui départage les fonds
+    plafonnés à 100) ; puis la meilleure qualité de source (`tie_break_source_quality`, v2) ;
+    4. strategy_id par ordre alphabétique (toujours le même ordre).
     """
     return (
         -result.score,

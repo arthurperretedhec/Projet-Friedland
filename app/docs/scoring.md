@@ -207,8 +207,10 @@ Le classement complet par stratégie reste disponible (`score_operation_on_base`
 ## G9 « expérience prouvée » (validé pour test le 2026-11-30, codé)
 
 Statut : idée d'Antoine, proposée par Alexandre Robin à partir du pilote NAF (`naf-pilot.md`).
-Règle et poids **validés pour test le 2026-11-30** ; codés sur la branche `alexandre/g9-engine`.
-On peut revenir en arrière à tout moment (voir « Comment c'est branché »).
+Règle **validée pour test le 2026-11-30** ; codée sur la branche `alexandre/g9-engine`, puis
+passée **en bonus** le même jour (branche `alexandre/g9-bonus`) : les poids v2 ne changent pas et G9
+ajoute jusqu'à 15 points, score plafonné à 100. On peut revenir en arrière à tout moment (voir
+« Comment c'est branché »).
 
 ### Comment c'est branché
 
@@ -216,7 +218,7 @@ On peut revenir en arrière à tout moment (voir « Comment c'est branché »).
   10 / 10) s'applique, les exemples SC1 à SC12 sont inchangés.
 - Avec un code NAF confirmé (carte « Use this company », hors code de holding), l'écran l'envoie à
   `POST /api/score` (`naf_code`) et le moteur utilise `SCORING_CONFIG_NAF` (config.py) : critères v2
-  + G9, `config_version` = `2026-11-30-v2-naf`.
+  inchangés + G9 en bonus (`"bonus": True`), `config_version` = `2026-11-30-v2-naf-bonus`.
 - NAF des participations : fichiers `app/backend/data/naf_lookup/part-*.csv` écrits par
   `scripts/naf_batch.py`, reliés aux participations par le site web (`app/data/naf_codes.py`). Une
   ligne compte comme **vérifiée** si `naf_source = legal_notice`, `name_check = ok` et
@@ -258,33 +260,45 @@ aussi l'expérience : à ajouter quand le chargeur les gardera).
   s'applique pas (critères v2 inchangés) ; sans NAF sur les participations d'un fonds, G9 = 0, sans
   compter de donnée manquante dans l'indice de confiance.
 
-### Poids proposés (total 100)
+### Poids : G9 en bonus (+15 au plus, score plafonné à 100)
 
-| Critère | Aujourd'hui | Proposé |
-|---|---|---|
-| G1 Secteur | 40 | **30** |
-| G5 Type de fonds | 25 | 25 |
-| G6 Capacité à mener | 15 | 15 |
-| G7 Géographie | 10 | 10 |
-| G8 Spécialité | 10 | **5** |
-| G9 Expérience prouvée | – | **15** |
+| Critère | Poids |
+|---|---|
+| G1 Secteur | 40 |
+| G5 Type de fonds | 25 |
+| G6 Capacité à mener | 15 |
+| G7 Géographie | 10 |
+| G8 Spécialité | 10 |
+| G9 Expérience prouvée | **bonus +15** |
 
-G1 baisse parce que G9 mesure une partie de la même chose, en plus précis ; G8 parce que
-`transaction_modifiers` est souvent absent ou déclaratif.
+- Les cinq critères v2 gardent leurs poids (total 100). G9 s'ajoute : score = min(100, somme).
+- Le contrôle de configuration (`load_config`) exige toujours 100 pour les critères notés **hors
+  bonus** ; un critère marqué `"bonus": True` n'entre pas dans ce total.
+- Départage des fonds à égalité (souvent à 100 à cause du plafond) : 1. score, 2. le moins de
+  données manquantes, 3. **les points de G9**, 4. la qualité de la source, 5. strategy_id.
+- Une première version (G1 40 → 30, G8 10 → 5, G9 15, total 100) faisait perdre jusqu'à 15 points
+  aux fonds sans participation de NAF connu, donc presque tous tant que peu de NAF sont remplis : le
+  Tier 1 se vidait (voir « Essai sur la vraie base »). Le bonus ne retire de points à personne.
+- Écran : la barre du score montre G9 à part, marqué « bonus » (« +15 / 15 »), avec la mention
+  « Bonus added on top of 100; the score is capped at 100 ».
 
 ### Exemples calculés à la main (testés : `tests/test_g9_proven_experience.py`, SC13)
 
 Cible : brasserie, NAF `11.05Z`, secteur `food_beverage`, LBO primaire majoritaire en France.
 
-| Fonds | Participations (NAF) | G9 | G1 | Variation G1 + G9 |
-|---|---|---|---|---|
-| A, spécialiste agroalimentaire | une brasserie `11.05Z` (vérifié) | 15 × 100 % = **15** | 30 × 100 % = 30 | 40 → 45 (**+5**) |
-| B, spécialiste agroalimentaire | une marque de sodas `11.07A` | même division 11 : 15 × 50 % = **7,5** | 30 | 40 → 37,5 (**−2,5**) |
-| C, spécialiste agroalimentaire | une boulangerie industrielle `10.71C` | division 10 ≠ 11 : **0** | 30 | 40 → 30 (**−10**) |
-| D, généraliste | aucun NAF connu | bonus : **0** | 30 × 50 % = 15 | 20 → 15 (**−5**) |
+Les cinq fonds sont BUYOUT, CONTROL_POSSIBLE, en France et affichent `transmission` : 100 sur les
+critères v2 pour un spécialiste agroalimentaire, 80 pour un généraliste (G1 = 40 × 50 % = 20).
 
-G8 passe de 10 à 5 : un fonds qui affiche `transmission` perd 5 points, un fonds qui ne l'affiche pas
-n'en perd aucun.
+| Fonds | Participations (NAF) | G9 | Somme | Score | Rang |
+|---|---|---|---|---|---|
+| A, spécialiste agroalimentaire | une brasserie `11.05Z` (vérifié) | 15 × 100 % = **15** | 115 | **100** | 1 |
+| B, spécialiste agroalimentaire | une marque de sodas `11.07A` | même division 11 : 15 × 50 % = **7,5** | 107,5 | **100** | 2 |
+| C, spécialiste agroalimentaire | une boulangerie industrielle `10.71C` | division 10 ≠ 11 : **0** | 100 | **100** | 3 |
+| E, généraliste | une brasserie `11.05Z` (vérifié) | **15** | 95 | **95** | 4 |
+| D, généraliste | aucun NAF connu | bonus : **0** | 80 | **80** | 5 |
+
+A, B et C sont à égalité à 100, sans donnée manquante : les points de G9 les départagent (15, 7,5,
+0). Sans NAF de la cible : A, B, C = 100 ; D, E = 80 (critères v2).
 
 ### Couverture des données (honnête)
 
@@ -323,15 +337,20 @@ pas de holding) ; 23 stratégies sur 145 ont au moins une participation avec un 
 primaire majoritaire, food & beverage, VE 60, ticket 15, NAF 10.82Z (chocolaterie).
 - DEMEA Agro reste 1er (92,5) avec G9 complet : détient Vincent Guerlais (10.82Z).
 - Ardian passe du 10e au **3e** (75) : My Pie (10.89Z) et Cérélia (10.71A), même domaine.
-- **Effet de bord à décider** : tant que peu de participations ont un NAF, la plupart des fonds ont
-  G9 = 0 et perdent les 10 points retirés à G1 (et 5 à G8 s'ils affichent la spécialité). Les scores
-  baissent donc pour presque tous (Amethis 90 → 77,5) et le Tier 1 (≥ 80) se vide. Pistes : remplir
-  plus de NAF avant d'activer, ou revoir les seuils des tiers quand un NAF est donné.
+- **Effet de bord de la première version** (poids 30 / 25 / 15 / 10 / 5 + 15) : tant que peu de
+  participations ont un NAF, la plupart des fonds avaient G9 = 0 et perdaient les points retirés à
+  G1 et G8 (Amethis 90 → 77,5), et le Tier 1 (≥ 80) se vidait. Mesuré sur la base complète (1 041
+  sites, cible food & beverage, VE 60, ticket 25) : Tier 1 / Tier 2 = 9 / 25 sans NAF, 1 / 28 avec
+  10.82Z, 0 / 28 avec 11.05Z.
+- **Avec G9 en bonus** (même cas, 2026-11-30) : 9 / 25 sans NAF ; **10 / 24** avec 10.82Z (6 fonds
+  ont un bonus : DEMEA Agro 92,5 → 100, Ardian monte à 85) ; 9 / 25 avec 11.05Z (aucun fonds ne
+  détient d'entreprise comparable, classement identique). Plus aucun fonds ne perd de points.
 
 ### Questions encore ouvertes
 
 1. Garde-t-on la recherche par site pour le rendu (activée), ou seulement en démonstration locale ?
-2. Effet sur les tiers (ci-dessus) : accepter, ou revoir les seuils avec NAF ?
+2. Le plafond à 100 fait que plusieurs fonds sont à 100 ; ils sont départagés par G9, mais l'écran
+   montre le même score. Faut-il afficher la somme avant plafond (par exemple « 100 (+15) ») ?
 
 ## Route d'API POST /api/score (pour l'interface, Antoine)
 

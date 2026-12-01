@@ -68,5 +68,36 @@ for (const size of sizes) {
       await expect(intro).toBeHidden();
       await expect(page.getByRole("heading", { name: "Find the right financial partners" })).toBeAttached();
     });
+
+    test("4 · amounts are checked while typing; mandatory fields are marked before submit", async ({ page }) => {
+      // Les 4 champs à remplir portent un astérisque et aria-required, avant tout envoi.
+      for (const label of ["Company name", "Sector", "Enterprise value (€m)", "Equity ticket sought (€m)"]) {
+        await expect(page.getByLabel(label)).toHaveAttribute("aria-required", "true");
+        await expect(page.locator("label", { hasText: label })).toContainText("*");
+      }
+      await expect(page.getByLabel("Website")).not.toHaveAttribute("aria-required", "true");
+
+      const ev = page.getByLabel("Enterprise value (€m)");
+      const ticket = page.getByLabel("Equity ticket sought (€m)");
+      // Ticket > VE : signalé tout de suite, sans cliquer sur Find buyers.
+      await ev.fill("10");
+      await ticket.fill("15");
+      await expect(page.locator("#ticket-error")).toHaveText("The equity ticket cannot exceed the EV");
+      await expect(ticket).toHaveAttribute("aria-invalid", "true");
+      await ev.fill("40");
+      await expect(page.locator("#ticket-error")).toHaveCount(0);
+      await expect(page.getByText("i.e. 38% of EV")).toBeVisible();
+
+      // Montant négatif : refusé pendant la saisie.
+      await ev.fill("-5");
+      await expect(page.locator("#ev-error")).toHaveText("Enter an amount in €m, e.g. 12.5");
+      await expect(ev).toHaveAttribute("aria-invalid", "true");
+      await ev.fill("40");
+      await expect(page.locator("#ev-error")).toHaveCount(0);
+
+      // Rien n'a été envoyé : pas de résultats, et pas de « Required » tant qu'on n'a pas soumis.
+      await expect(page.getByTestId("results")).toHaveCount(0);
+      await expect(page.locator("#company-name-error")).toHaveCount(0);
+    });
   });
 }

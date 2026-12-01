@@ -4,6 +4,7 @@ import { type FormEvent, useId } from "react";
 
 import { CompanyLookup } from "@/components/CompanyLookup";
 import { displayName } from "@/lib/companyLookup";
+import { liveAmountErrors } from "@/lib/liveFieldErrors";
 import {
   DEAL_TYPES,
   type FieldErrors,
@@ -30,6 +31,15 @@ function FieldError({ id, message }: { id: string; message?: string }) {
     <p id={id} className="mt-1 text-xs text-[var(--error)]">
       {message}
     </p>
+  );
+}
+
+/** Astérisque des champs à remplir : visuel seulement, les lecteurs d'écran ont aria-required. */
+function Mandatory() {
+  return (
+    <span aria-hidden="true" className="ml-0.5 text-[var(--accent-text)]">
+      *
+    </span>
   );
 }
 
@@ -81,6 +91,10 @@ function Segmented({
 export function ScreeningForm({ values, errors, busy, onChange, onSubmit }: Props) {
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => onChange({ ...values, [key]: value });
   const share = ticketShareOfEv(values);
+  // Erreur de l'envoi (ou du serveur) en priorité, sinon la vérification en direct des montants.
+  const live = liveAmountErrors(values);
+  const evError = errors.enterpriseValue ?? live.enterpriseValue;
+  const ticketError = errors.equityTicket ?? live.equityTicket;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -94,14 +108,21 @@ export function ScreeningForm({ values, errors, busy, onChange, onSubmit }: Prop
       aria-labelledby="form-heading"
       className="flex flex-col gap-5 border-l border-[var(--accent)] bg-[var(--surface-2)] p-6"
     >
-      <h2 id="form-heading" className="label-caps !text-[var(--accent-text)]">
-        1 · The target
-      </h2>
+      {/* La note sur l'astérisque partage la ligne du titre : le formulaire ne descend pas. */}
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="form-heading" className="label-caps !text-[var(--accent-text)]">
+          1 · The target
+        </h2>
+        <p aria-hidden="true" className="text-xs text-[var(--muted)]">
+          <span className="text-[var(--accent-text)]">*</span> mandatory field
+        </p>
+      </div>
 
       <div className="grid gap-4">
         <div>
           <label htmlFor="company-name" className="label-caps mb-1.5 block">
             Company name
+            <Mandatory />
           </label>
           <input
             id="company-name"
@@ -110,6 +131,7 @@ export function ScreeningForm({ values, errors, busy, onChange, onSubmit }: Prop
             onChange={(e) => set("companyName", e.target.value)}
             placeholder="e.g. Durand Industries Group"
             autoComplete="off"
+            aria-required="true"
             aria-invalid={!!errors.companyName}
             aria-describedby={errors.companyName ? "company-name-error" : undefined}
           />
@@ -150,12 +172,14 @@ export function ScreeningForm({ values, errors, busy, onChange, onSubmit }: Prop
         <div>
           <label htmlFor="sector" className="label-caps mb-1.5 block">
             Sector
+            <Mandatory />
           </label>
           <select
             id="sector"
             className={input}
             value={values.sector}
             onChange={(e) => set("sector", e.target.value)}
+            aria-required="true"
             aria-invalid={!!errors.sector}
             aria-describedby={errors.sector ? "sector-error" : undefined}
           >
@@ -193,6 +217,7 @@ export function ScreeningForm({ values, errors, busy, onChange, onSubmit }: Prop
         <div>
           <label htmlFor="ev" className="label-caps mb-1.5 block">
             Enterprise value (€m)
+            <Mandatory />
           </label>
           <input
             id="ev"
@@ -201,14 +226,16 @@ export function ScreeningForm({ values, errors, busy, onChange, onSubmit }: Prop
             value={values.enterpriseValue}
             onChange={(e) => set("enterpriseValue", e.target.value)}
             placeholder="e.g. 40"
-            aria-invalid={!!errors.enterpriseValue}
-            aria-describedby={errors.enterpriseValue ? "ev-error" : undefined}
+            aria-required="true"
+            aria-invalid={!!evError}
+            aria-describedby={evError ? "ev-error" : undefined}
           />
-          <FieldError id="ev-error" message={errors.enterpriseValue} />
+          <FieldError id="ev-error" message={evError} />
         </div>
         <div>
           <label htmlFor="ticket" className="label-caps mb-1.5 block">
             Equity ticket sought (€m)
+            <Mandatory />
           </label>
           <input
             id="ticket"
@@ -217,11 +244,12 @@ export function ScreeningForm({ values, errors, busy, onChange, onSubmit }: Prop
             value={values.equityTicket}
             onChange={(e) => set("equityTicket", e.target.value)}
             placeholder="e.g. 15"
-            aria-invalid={!!errors.equityTicket}
-            aria-describedby={errors.equityTicket ? "ticket-error" : "ticket-hint"}
+            aria-required="true"
+            aria-invalid={!!ticketError}
+            aria-describedby={ticketError ? "ticket-error" : "ticket-hint"}
           />
-          <FieldError id="ticket-error" message={errors.equityTicket} />
-          {!errors.equityTicket && (
+          <FieldError id="ticket-error" message={ticketError} />
+          {!ticketError && (
             <p id="ticket-hint" className="mt-1 text-xs text-[var(--muted)]">
               {share === null ? "Equity brought by the investor" : `i.e. ${share}% of EV`}
             </p>

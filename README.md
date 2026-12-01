@@ -37,8 +37,10 @@ EDHEC Business School course project, *Programming and AI for Corporate Finance*
 3. `npm run dev`: starts the app.
 4. Open **http://127.0.0.1:3000** in your browser. To stop the app, press `Ctrl+C` in the terminal.
 
-`npm run demo` runs the same app. With the default settings it works offline: all data is in CSV files and
-the app calls no external website. The optional target lookup (`COMPANY_LOOKUP=live`) needs internet.
+With `npm run dev`, the target lookup by website is on: it needs internet and runs only when you click
+**Find the company from its website**. The ranking works without it, but without the G9 bonus. `npm run demo`
+runs the same app with the lookup off and works offline: all data is in CSV files. In both modes, the page
+loads its font (Jost) from Google Fonts when online and uses a system font otherwise.
 
 **On Windows:**
 
@@ -77,9 +79,9 @@ written by the AI are flagged in the data (`ai_summary`, `ai_classified`).
   transaction speciality 10.
 - **Bonus G9 "proven experience"** (up to +15 points, score capped at 100): when the target's NAF code
   (the official INSEE activity code) is known, a fund earns points for each current holding with the same
-  or a close NAF code (sources in the table above). The target's code is found from its website only when the
-  `COMPANY_LOOKUP=live` setting is on (off by default); without it, G9 does
-  not apply and the score is unchanged.
+  or a close NAF code (sources in the table above). To use it, click **Find the company from
+  its website**, then **Use this company** (lookup on with `npm run dev`, off with `npm run demo`). Without
+  a usable NAF code for the target, G9 does not apply and the score is unchanged.
 - In the main criteria, a missing value never excludes a fund: a graded criterion gets half its points, and
   the gap is reported in the explanation. For G9, a fund with no usable NAF code simply gets no bonus.
 

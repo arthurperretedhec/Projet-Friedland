@@ -70,8 +70,10 @@ for the record; the delivered features are covered by the tests listed above.
 
 - Strategic (industrial) buyers: the tool targets financial buyers only.
 - Funds without activity in France: scope is France only.
-- Automatic data refresh or scraping at runtime: data is collected beforehand and stored in CSV files. By
-  default the app calls no external website; only the optional target lookup (`COMPANY_LOOKUP=live`) does.
+- Automatic data refresh or scraping at runtime: data is collected beforehand and stored in CSV files.
+  Exception for the target only: with `npm run dev`, when the banker clicks the lookup button, the server
+  reads the target's website and the public company register. The lookup is off in `npm run demo`. In both
+  modes, the page loads its font from Google Fonts when online.
 - Data from PitchBook, Capital IQ, Mergermarket (licence terms).
 - User accounts: single-user tool run locally.
 - Public online hosting: the demo runs on a laptop.
@@ -90,7 +92,7 @@ for the record; the delivered features are covered by the tests listed above.
 
 | Number the app shows | How it is computed | Source |
 |---|---|---|
-| Score out of 100 | eliminatory criteria (deal type, minimum and maximum ticket with a 0.75–1.25 tolerance, stake) exclude a strategy; graded criteria add points: sector 40, fund type 25, lead capacity 15, geography 10, transaction speciality 10; bonus G9 (up to +15, score capped at 100) when the target's NAF code is known: points for each current holding with the same or a close NAF code (target code found from its website only with `COMPANY_LOOKUP=live`, off by default) | `app/docs/scoring.md` |
+| Score out of 100 | eliminatory criteria (deal type, minimum and maximum ticket with a 0.75–1.25 tolerance, stake) exclude a strategy; graded criteria add points: sector 40, fund type 25, lead capacity 15, geography 10, transaction speciality 10; bonus G9 (up to +15, score capped at 100) when the target's NAF code is known: points for each current holding with the same or a close NAF code (target code found from its website and confirmed by the banker; lookup on with `npm run dev`, off with `npm run demo`) | `app/docs/scoring.md` |
 | Tier | Tier 1 ≥ 80, Tier 2 ≥ 60, Tier 3 below | `app/frontend/lib/score.ts` |
 | Counts | companies ranked, strategies excluded / total | API response |
 
@@ -106,7 +108,7 @@ AI-written one-line summaries and AI-assigned sectors of holdings are flagged in
 | File uploads | no | |
 | Payments | no | |
 | Background jobs / scheduled refresh | no | data collected beforehand |
-| Works offline (`npm run demo`) | yes, with the default settings | all data is in CSV files; only the optional target lookup needs internet |
+| Works offline (`npm run demo`) | yes | all data is in CSV files; the target lookup is off and the font falls back to a system font |
 | Must be online for others | no | demo on a laptop |
 
 ## Team and constraints

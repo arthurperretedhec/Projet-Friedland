@@ -1,8 +1,8 @@
 """GET /api/company-lookup?website=...&name=... : l'entreprise française derrière un site web.
 
-Désactivé par défaut. Il ne fonctionne que si le serveur est lancé avec COMPANY_LOOKUP=live
-(`COMPANY_LOOKUP=live npm run dev`). Sinon il répond 503 `lookup_disabled`, et l'app reste
-hors-ligne comme le prévoit product.md : `npm run demo` et `npm run verify` ne l'activent jamais.
+Il ne fonctionne que si COMPANY_LOOKUP=live. `npm run dev` l'active (devEnv de
+app-creator.config.json) ; `npm run demo` et les tests navigateur de `npm run verify` le
+désactivent (demoEnv). Sans ce réglage, il est désactivé et répond 503 `lookup_disabled`.
 
 En mode live :
 1. le serveur ouvre la page d'accueil, puis la page des mentions légales, et y cherche un SIREN ;

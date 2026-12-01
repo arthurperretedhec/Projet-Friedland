@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 
+import { PPT_COLORS } from "@/lib/exportBranding";
 import { type Investment, SECTOR_SHORT } from "@/lib/score";
 import { type BannerRow, fundAmount, fundTicket, fundVintage, investmentText } from "@/lib/selection";
 
-// Layout of the "Financial partners" slides of the discussion materials: rounded light-blue headers of
-// equal height, rounded navy frame for the fund part, light-grey frame for the investments, square bullets.
+// Layout of the "Financial partners" slides of the discussion materials: rounded light headers of equal
+// height, rounded frame for the fund part, light-grey frame for the investments, square bullets.
+// Colours are the PowerPoint export's (PPT_COLORS, violet theme), so preview and export look the same.
 // No source or link on the slide.
 //
 // One grid of six columns (slide proportions) is shared by the header row and the body row: each body
@@ -15,8 +17,11 @@ export const BANNER_COLUMNS = "178fr 108fr 102fr 137fr 449fr 449fr";
 const GAP = 10;
 const MAX_PER_COLUMN = 3;
 
-const INK = "#12416b"; // slide navy
-const HEAD_BG = "#d4edff";
+const INK = `#${PPT_COLORS.title}`; // dark violet: headers' text, frames, holding names, ticket
+const HEAD_BG = `#${PPT_COLORS.headerFill}`;
+const TEXT = `#${PPT_COLORS.text}`;
+const PANEL = `#${PPT_COLORS.panelFill}`;
+const STAR = `#${PPT_COLORS.star}`;
 
 /** Fund logo; falls back to the fund name when there is none or the image does not load. */
 function Logo({ name, url, white }: { name: string; url?: string | null; white?: boolean }) {
@@ -34,7 +39,7 @@ function Logo({ name, url, white }: { name: string; url?: string | null; white?:
         style={white ? { filter: "brightness(0)" } : undefined}
       />
     );
-  return <span className="block text-[13px] leading-tight font-bold break-words text-[#222]">{short}</span>;
+  return <span className="block text-[13px] leading-tight font-bold break-words " style={{ color: TEXT }}>{short}</span>;
 }
 
 function Head({ children }: { children: React.ReactNode }) {
@@ -48,7 +53,7 @@ function Head({ children }: { children: React.ReactNode }) {
 function Bullets({ items, empty }: { items: Investment[]; empty: string }) {
   if (items.length === 0)
     return (
-      <ul className="text-[11.5px] leading-[1.3]">
+      <ul className="text-[11.5px] leading-[1.3]" style={{ color: TEXT }}>
         <li className="flex gap-1.5">
           <span style={{ color: INK }}>▪</span>
           <span>{empty}</span>
@@ -56,7 +61,7 @@ function Bullets({ items, empty }: { items: Investment[]; empty: string }) {
       </ul>
     );
   return (
-    <ul className="space-y-1 text-[11.5px] leading-[1.3] text-[#222]">
+    <ul className="space-y-1 text-[11.5px] leading-[1.3]" style={{ color: TEXT }}>
       {items.slice(0, MAX_PER_COLUMN).map((inv) => {
         const { text } = investmentText(inv);
         return (
@@ -104,24 +109,24 @@ export function BannerPreview({ row, sector }: { row: BannerRow; sector: string 
           <div className="relative flex min-w-0 items-center justify-center px-2">
             <Logo key={p.logo_url ?? row.fundId} name={row.fundName} url={p.logo_url} white={p.logo_white} />
             {row.starred && (
-              <span aria-label="Interest expressed" className="absolute -top-5 left-1/2 -translate-x-1/2 text-lg text-[#7b2d6e]">
+              <span aria-label="Interest expressed" className="absolute -top-5 left-1/2 -translate-x-1/2 text-lg" style={{ color: STAR }}>
                 ★
               </span>
             )}
           </div>
-          <div data-testid="banner-amount" className={`${CELL} text-[#222]`}>
+          <div data-testid="banner-amount" className={CELL} style={{ color: TEXT }}>
             <span className="font-bold underline" style={{ color: INK }}>
               {amount.amount ?? "n.d."}
             </span>
             {amount.name && <span className="block break-words">{amount.name}</span>}
             {amount.note && <span className="block italic">({amount.note})</span>}
           </div>
-          <div data-testid="banner-vintage" className={`${CELL} text-[#222]`}>{vintage ?? "n.d."}</div>
+          <div data-testid="banner-vintage" className={CELL} style={{ color: TEXT }}>{vintage ?? "n.d."}</div>
           <div data-testid="banner-ticket" className="min-w-0 px-1 text-center text-[11.5px] font-bold whitespace-nowrap" style={{ color: INK }}>
             {ticket ?? "n.d."}
           </div>
         </div>
-        <div className="slide-r col-span-2 grid min-h-[118px] grid-cols-subgrid items-center border bg-[#f7f7f7] py-2" style={{ borderColor: INK }}>
+        <div className="slide-r col-span-2 grid min-h-[118px] grid-cols-subgrid items-center border py-2" style={{ borderColor: INK, background: PANEL }}>
           <div data-testid="banner-sector" className="min-w-0 px-2">
             <Bullets items={p.sector_investments} empty={empty} />
           </div>

@@ -5,7 +5,7 @@ import PptxGenJS from "pptxgenjs";
 import { describe, expect, it } from "vitest";
 
 import { PPT_COLORS, PPT_THEME, themeShade } from "./exportBranding";
-import { buildDeck, fitLogo, gradientLine, type LogoImage, mixColor, withThemeColors } from "./pptExport";
+import { BULLET_XML, buildDeck, fitLogo, gradientLine, type LogoImage, mixColor, withSquareBullets, withThemeColors } from "./pptExport";
 import { planSlides } from "./pptPlan";
 import type { FundProfile } from "./score";
 import type { BannerRow } from "./selection";
@@ -57,15 +57,23 @@ async function slidesText(rows: BannerRow[], logos: Record<string, LogoImage | n
 }
 
 describe("buildDeck", () => {
-  it("one tier per slide, score order, 3 funds max, (Cont’d) only on continuation slides", async () => {
+  it("one tier per slide, score order, 3 funds max, (Cont’d) from the second slide, not bold", async () => {
     // 4 Tier 1 funds (mixed order), 1 Tier 2, 1 added by hand.
     const rows = [row("c", 81), row("a", 99), row("z", 62), row("b", 90), row("d", 80), row("m", null)];
-    const { texts } = await slidesText(rows);
-    const titles = texts.map((t) => t[0]);
-    expect(titles).toEqual(["Tier 1", "Tier 1 (Cont’d)", "Tier 2", "Other funds"]);
+    const { texts, xml } = await slidesText(rows);
+    expect(texts.map((t) => t[0])).toEqual(Array(4).fill("List of potential buyers"));
+    expect(texts.map((t) => t[1] === " (Cont’d)")).toEqual([false, true, true, true]);
+    expect(texts.map((t) => t.find((s) => s.startsWith("Focus on")))).toEqual([
+      "Focus on Tier 1 funds (1/2)",
+      "Focus on Tier 1 funds (2/2)",
+      "Focus on Tier 2 funds (1/1)",
+      "Focus on funds added manually (1/1)",
+    ]);
+    // The title is bold, "(Cont’d)" is not.
+    expect(xml[1]).toMatch(/<a:rPr[^>]*\bb="1"[^>]*>(?:(?!<a:t>).)*<a:t>List of potential buyers</s);
+    expect(xml[1]).toMatch(/<a:rPr(?:(?!b="1")[^>])*>(?:(?!<a:t>).)*<a:t> \(Cont’d\)</s);
     const funds = texts.map((t) => t.filter((s) => s.startsWith("Vehicle ")).map((s) => s.replace("Vehicle ", "")));
     expect(funds).toEqual([["a", "b", "c"], ["d"], ["z"], ["m"]]);
-    expect(texts.filter((t) => t[0].includes("Cont’d"))).toHaveLength(1);
   });
 
   it("uses the reference headers, with the target sector underlined", async () => {
@@ -181,5 +189,17 @@ describe("violet theme", () => {
     expect(theme.match(/<a:clrScheme\b/g)).toHaveLength(1);
     expect(theme).not.toContain("4472C4"); // Office's default accent1 blue
     expect(Object.keys(zip.files)).toContain("ppt/slides/slide1.xml");
+  });
+
+  it("draws the square bullets like the preview: violet, Arial, smaller than the text", async () => {
+    const rows = [row("a", 90)];
+    rows[0].profile.sector_investments = [{ company_name: "Holding A", entry_year: 2021 } as never];
+    const pptx = buildDeck(new PptxGenJS(), { slides: planSlides(rows), sector: "healthcare", logos: {}, userLogo: null });
+    const file = await withThemeColors((await pptx.write({ outputType: "uint8array" })) as Uint8Array, "uint8array");
+    const slide = await (await JSZip.loadAsync(file)).file("ppt/slides/slide1.xml")!.async("string");
+    expect(slide).toContain(BULLET_XML);
+    expect(slide).not.toContain('<a:buSzPct val="100000"/><a:buChar');
+    expect(BULLET_XML).toContain(`<a:srgbClr val="${PPT_COLORS.title}"/>`);
+    expect(withSquareBullets('<a:buSzPct val="100000"/><a:buChar char="&#x2022;"/>')).toContain("2022"); // other bullets untouched
   });
 });

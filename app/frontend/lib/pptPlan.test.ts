@@ -39,7 +39,11 @@ describe("planSlides", () => {
   it("groups by tier, Tier 1 first, then by score from highest to lowest", () => {
     // Tiers : >= 80 -> 1, >= 60 -> 2, sinon 3 (TIER_THRESHOLDS). Ordre d'entrée volontairement mélangé.
     const slides = planSlides([row("t3", 40), row("t1b", 85), row("t2", 70), row("t1a", 92)]);
-    expect(slides.map((s) => s.title)).toEqual(["Tier 1", "Tier 2", "Tier 3"]);
+    expect(slides.map((s) => s.subtitle)).toEqual([
+      "Focus on Tier 1 funds (1/1)",
+      "Focus on Tier 2 funds (1/1)",
+      "Focus on Tier 3 funds (1/1)",
+    ]);
     expect(slides.map(ids)).toEqual([["t1a", "t1b"], ["t2"], ["t3"]]);
   });
 
@@ -52,11 +56,12 @@ describe("planSlides", () => {
     ]);
   });
 
-  it("puts 3 funds per slide at most and continues the tier with (Cont’d)", () => {
+  it("puts 3 funds per slide at most; same title everywhere, (Cont’d) from the second slide", () => {
     const seven = [95, 94, 93, 92, 91, 90, 89].map((s, i) => row(`f${i}`, s));
     const slides = planSlides(seven);
     expect(slides.map((s) => s.rows.length)).toEqual([3, 3, 1]);
-    expect(slides.map((s) => s.title)).toEqual(["Tier 1", "Tier 1 (Cont’d)", "Tier 1 (Cont’d)"]);
+    expect(slides.map((s) => s.title)).toEqual(Array(3).fill("List of potential buyers"));
+    expect(slides.map((s) => s.continued)).toEqual([false, true, true]);
     expect(slides.map((s) => s.subtitle)).toEqual([
       "Focus on Tier 1 funds (1/3)",
       "Focus on Tier 1 funds (2/3)",
@@ -71,7 +76,8 @@ describe("planSlides", () => {
 
   it("puts manually added funds in a last group, in the order they were added", () => {
     const slides = planSlides([row("x", null), row("a", 50), row("y", null)]);
-    expect(slides.map((s) => s.title)).toEqual(["Tier 3", "Other funds"]);
+    expect(slides.map((s) => s.group)).toEqual([3, "other"]);
+    expect(slides.map((s) => s.continued)).toEqual([false, true]); // a new tier is still a later slide
     expect(ids(slides[1])).toEqual(["x", "y"]);
     expect(slides[1].subtitle).toBe("Focus on funds added manually (1/1)");
   });

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { FundDrawer } from "@/components/FundDrawer";
+import { ScoreHistogram } from "@/components/ScoreHistogram";
 import { downloadPpt } from "@/lib/pptDownload";
 import {
   CONFIDENCE_LABELS,
@@ -146,6 +147,7 @@ export function RankingResults({ data, website = "", sector }: { data: ScoreResp
           </div>
         ))}
       </dl>
+      <ScoreHistogram companies={data.companies} />
 
       {/* PowerPoint selection is deliberately separate from tier visibility. */}
       <div

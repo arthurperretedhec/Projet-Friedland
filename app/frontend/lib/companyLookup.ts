@@ -1,7 +1,7 @@
 // Recherche de l'entreprise cible par son site web (GET /api/company-lookup).
 // Le serveur lit le SIREN des mentions légales puis interroge le registre public (base Sirene).
-// Désactivée par défaut : le serveur répond 503 « lookup_disabled » tant qu'il n'est pas lancé avec
-// COMPANY_LOOKUP=live. Rien n'est retenu sans un clic de l'utilisateur.
+// Activée avec npm run dev, désactivée avec npm run demo : sans COMPANY_LOOKUP=live, le serveur
+// répond 503 « lookup_disabled ». Rien n'est retenu sans un clic de l'utilisateur.
 
 export type LookupCompany = {
   siren: string;

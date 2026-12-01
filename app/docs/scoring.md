@@ -370,9 +370,10 @@ conseil 70.22Z 24 → 26, 22 dont 8 ; chocolaterie 10.82Z 8 → 10, 8 dont 2 ; m
   trouvé (traitement hors ligne, une fois) ; division estimée par l'IA à partir de la description quand
   il n'y a pas de SIREN, marquée comme estimée.
 
-### Recherche de la cible par son site web (construite, désactivée par défaut)
+### Recherche de la cible par son site web (activée avec `npm run dev`)
 
-Construite le 2026-11-30 sur la branche `alexandre/naf-scoring`, **pour test local seulement** :
+Construite le 2026-11-30 sur la branche `alexandre/naf-scoring`, d'abord pour test local seulement ;
+activée avec `npm run dev` depuis le 2026-12-01 :
 
 - Sous le champ « Website », un bouton « Find the company from its website ». Le serveur ouvre la page
   d'accueil et les mentions légales, lit le SIREN (clé de Luhn ; SIRET et TVA FR reconnus ; SIREN des
@@ -381,10 +382,10 @@ Construite le 2026-11-30 sur la branche `alexandre/naf-scoring`, **pour test loc
   de la page source et du registre officiel. Rien n'est retenu sans clic sur « Use this company », qui
   remplit le nom (s'il est vide) et le secteur proposé. Un code de holding est signalé et ne propose
   aucun secteur. Sans SIREN, des entreprises de nom proche sont proposées avec un avertissement.
-- **Désactivée par défaut** : il faut lancer `COMPANY_LOOKUP=live npm run dev`. Sinon, le bouton
-  explique qu'elle est désactivée, et `npm run demo` / `npm run verify` restent hors-ligne.
-  L'activer pour le rendu demande de modifier product.md (« l'app n'appelle jamais le web ») :
-  décision du groupe.
+- **Activée avec `npm run dev`** (`devEnv` de `app-creator.config.json`) ; l'appel ne part qu'au clic
+  sur le bouton. Désactivée avec `npm run demo` et dans les tests navigateur de `npm run verify`
+  (`demoEnv`) : le bouton l'explique. Accord du groupe rapporté par Constantin Sorel le 2026-12-01 ;
+  product.md est mis à jour.
 - Essai réel sur 12 sites du pilote : 8 trouvés par le SIREN, 3 proposés par le nom, 1 sans
   résultat ; 1 à 6 secondes par site. Erreurs connues : un site publié par une autre société
   (CO2 Winery → W Platform), un code de holding (Arlettie, signalé).

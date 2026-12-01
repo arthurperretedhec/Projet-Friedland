@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-// Recherche de l'entreprise par son site : désactivée par défaut (npm run verify ne lance jamais
-// COMPANY_LOOKUP=live). Le bouton doit l'expliquer, sans appeler internet ni gêner le formulaire.
-test("company lookup is switched off by default and says so", async ({ page }) => {
+// Recherche de l'entreprise par son site : désactivée ici, car npm run verify utilise demoEnv
+// (COMPANY_LOOKUP=off), comme npm run demo. Le bouton doit l'expliquer, sans appeler internet ni gêner le formulaire.
+test("company lookup is switched off with the demo settings and says so", async ({ page }) => {
   await page.goto("/");
   const button = page.getByRole("button", { name: "Find the company from its website" });
   await expect(button).toBeDisabled();

@@ -274,7 +274,10 @@ def test_tier1_differs_between_a_25m_and_an_80m_ticket(client):
     # Instantané (sortie du moteur, pas un calcul à la main) : 9 sociétés en Tier 1 à 25 M€, 4 à 80.
     # 2026-11-30 : DEMEA Agro « Food Buyout » 10–25 M€ (Unquote) : 25 ≤ 1,25 x 25 = 31,25 passe,
     # 80 non -> DEMEA reste en Tier 1 à 25 M€ et sort à 80 M€ (5 -> 4).
-    assert (len(at_25), len(at_80)) == (9, 4), DATA_CHANGED
+    # 2026-12-01 : Capelia 3–12 M€ (capelia.net) : 1,25 x 12 = 15 < 25 -> Capelia sort aux deux
+    # montants (9 -> 8 à 25 M€, 4 -> 3 à 80 M€).
+    assert (len(at_25), len(at_80)) == (8, 3), DATA_CHANGED
+    assert "Capelia SAS" not in at_25 | at_80
     assert "DEMEA Agro SAS" in at_25 and "DEMEA Agro SAS" not in at_80
     # À 80 M€, ces 4 stratégies sont exclues par leur ticket maximum (E3).
     body_80, _ = tier1(client, 200, 80)

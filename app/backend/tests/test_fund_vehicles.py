@@ -120,3 +120,78 @@ def test_every_figure_has_a_source(vehicles):
 
 def test_size_types_are_known(vehicles):
     assert {v.size_type for v in vehicles.values()} <= set(SIZE_TYPES) | {""}
+
+
+# --- Dernier fonds par stratégie (data/strategy_vehicles.csv, collecte du 2026-12-01) ----------
+
+from app.api.score import build_scoring_base, fund_profile  # noqa: E402
+from app.data.fund_vehicles import STRATEGY_FILE_NAME, load_strategy_vehicles  # noqa: E402
+from app.data.investors import load_investors  # noqa: E402
+
+STRATEGY_HEADER = (
+    "strategy_id,fund_id,management_company,strategy_name,last_vehicle_name,"
+    "last_vehicle_size_eur_m,last_vehicle_year,size_type,source_url,source_paraphrase,"
+    "source_kind,collected_on,to_confirm,note\n"
+)
+
+
+def test_strategy_rows_follow_the_same_rules(tmp_path):
+    (tmp_path / STRATEGY_FILE_NAME).write_text(
+        STRATEGY_HEADER
+        + "str-a,fund-1,Firm,Growth,Growth II,120,2024,first_close,https://ex.com/g,"
+        "First close at 120m,press,2026-12-01,yes,\n"
+        + "str-b,fund-1,Firm,Buyout,,,,,,Balance sheet,none,2026-12-01,yes,\n",
+        encoding="utf-8",
+    )
+    found = load_strategy_vehicles(tmp_path)
+    assert found["str-a"].size_eur_m == 120 and found["str-a"].size_type == "first_close"
+    assert found["str-b"].name == "" and found["str-b"].size_eur_m is None
+
+
+def test_strategy_figure_without_source_is_refused(tmp_path):
+    (tmp_path / STRATEGY_FILE_NAME).write_text(
+        STRATEGY_HEADER + "str-a,fund-1,Firm,Growth,Growth II,120,2024,first_close,,x,press,"
+        "2026-12-01,yes,\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="needs a source_url"):
+        load_strategy_vehicles(tmp_path)
+
+
+@pytest.fixture(scope="module")
+def base():
+    return build_scoring_base(load_investors())
+
+
+def test_every_strategy_has_a_row(base):
+    assert set(base.strategy_vehicles) == set(base.data.strategies)
+
+
+def test_strategy_row_wins_over_the_firm_row(base):
+    # Antin : le dernier fonds de la société (Flagship V) n'est pas celui de la stratégie Mid Cap.
+    sid = "str-antin-midcap"
+    firm = base.vehicles[str(base.data.strategies[sid]["fund_id"])]
+    own = base.strategy_vehicles[sid]
+    assert own.name and own.name != firm.name
+    profile = fund_profile(
+        base.data, sid, vehicles=base.vehicles, strategy_vehicles=base.strategy_vehicles
+    )
+    assert profile.last_vehicle is not None and profile.last_vehicle.name == own.name
+
+
+def test_an_empty_strategy_row_does_not_fall_back_to_the_firm(base):
+    # Ligne vide voulue (le fonds de la société sert une autre stratégie) : pas de dernier fonds.
+    sid = next(
+        s
+        for s, v in base.strategy_vehicles.items()
+        if v.size_eur_m is None
+        and v.year is None
+        and (f := base.vehicles.get(str(base.data.strategies[s]["fund_id"]))) is not None
+        and (f.size_eur_m is not None or f.year is not None)
+    )
+    profile = fund_profile(
+        base.data, sid, vehicles=base.vehicles, strategy_vehicles=base.strategy_vehicles
+    )
+    assert profile.last_vehicle is None
+    # Sans le fichier par stratégie, la valeur de la société reviendrait.
+    assert fund_profile(base.data, sid, vehicles=base.vehicles).last_vehicle is not None

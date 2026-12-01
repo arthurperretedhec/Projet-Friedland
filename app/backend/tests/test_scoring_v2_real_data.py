@@ -204,12 +204,14 @@ def test_confidence_spread_snapshot(data):
     # manquent plus -> confiance moyenne -> élevée : élevé 47 -> 48, moyen 26 -> 25.
     # Vivalto Partners reçoit un ticket (20–150) : 15 = 0,75 x 20 passe (borne incluse) ;
     # moyenne -> élevée : élevé 48 -> 49, moyen 25 -> 24.
+    # 2026-12-01 : Capelia reçoit un ticket (3–12) : 15 = 1,25 x 12 passe (borne incluse) ;
+    # moyenne -> élevée : élevé 49 -> 50, moyen 24 -> 23.
     result = score_operation_on_base(LBO_SMALL, data, tickets=load_fund_tickets())
     levels = [r.confidence.level for r in result.ranked]
     assert (len(result.ranked), len(result.excluded)) == (76, 77), DATA_CHANGED
     assert (levels.count("high"), levels.count("medium"), levels.count("low")) == (
-        49,
-        24,
+        50,
+        23,
         3,
     ), DATA_CHANGED
 

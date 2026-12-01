@@ -20,8 +20,9 @@ def test_every_fund_of_the_workbook_is_loaded(tickets):
     # + DEMEA Agro (fund-038), « Demea Agro - Food Buyout » 10–25 M€ (Unquote) -> 91 / 119.
     # + Moringa (fund-078), 4–10 M€ par projet (Proparco) -> 92 / 120.
     # + Vivalto Partners (fund-109), 20–150 M€ (Unquote) -> 93 / 121.
-    assert len(tickets) == 93
-    assert sum(len(v) for v in tickets.values()) == 121
+    # 2026-12-01 : + Capelia (fund-027), 3–12 M€ par projet (capelia.net) -> 94 / 122.
+    assert len(tickets) == 94
+    assert sum(len(v) for v in tickets.values()) == 122
 
 
 def test_single_ticket_from_the_database(tickets):

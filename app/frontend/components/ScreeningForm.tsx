@@ -22,8 +22,9 @@ type Props = {
   onSubmit: () => void;
 };
 
+// scroll-mb-28 : un champ amené à l'écran (focus, défilement) reste au-dessus de la barre collante « Find buyers ».
 const input =
-  "w-full border-0 border-b border-[var(--border-strong)] bg-[var(--border-light)] px-3 py-2.5 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus)] aria-[invalid=true]:border-[var(--error)]";
+  "scroll-mb-28 w-full border-0 border-b border-[var(--border-strong)] bg-[var(--border-light)] px-3 py-2.5 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus)] aria-[invalid=true]:border-[var(--error)]";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;

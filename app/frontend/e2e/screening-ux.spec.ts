@@ -84,6 +84,11 @@ for (const size of sizes) {
       await ticket.fill("15");
       await expect(page.locator("#ticket-error")).toHaveText("The equity ticket cannot exceed the EV");
       await expect(ticket).toHaveAttribute("aria-invalid", "true");
+      // Le champ qui a le focus n'est pas caché sous la barre collante « Find buyers » (WCAG 2.4.11).
+      await ticket.scrollIntoViewIfNeeded();
+      const field = await ticket.boundingBox();
+      const bar = await page.getByTestId("submit-bar").boundingBox();
+      expect(field!.y + field!.height).toBeLessThanOrEqual(bar!.y);
       await ev.fill("40");
       await expect(page.locator("#ticket-error")).toHaveCount(0);
       await expect(page.getByText("i.e. 38% of EV")).toBeVisible();

@@ -121,7 +121,7 @@ export function ScreeningApp() {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
       <ScreeningForm values={values} errors={errors} busy={state.kind === "loading"} onChange={change} onSubmit={() => void run()} />
-      <div aria-live="polite" ref={resultsRef} className="scroll-mt-28">
+      <div aria-live="polite" ref={resultsRef} className="scroll-mt-4">
         {state.kind === "idle" && (
           <div className="border-l border-[var(--accent)] p-6 text-sm text-[var(--foreground)]">
             <p className="label-caps !text-[var(--accent-text)]">How it works</p>

@@ -15,8 +15,9 @@ export function SiteHeader({ current }: { current: Section }) {
   // The screening page has no other h1, so the brand is its h1; the other pages carry their own.
   const Brand = current === "screening" ? "h1" : "p";
   return (
-    <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-white">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-6 py-5 sm:px-10">
+    // Collé en haut à partir de 1024 px seulement : sur mobile il défile avec la page et laisse la place au contenu.
+    <header className="z-20 border-b border-[var(--border)] bg-white lg:sticky lg:top-0">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-8 gap-y-2 px-6 py-3 sm:px-10 sm:py-5">
         <Brand className="text-[var(--heading)]">
           <Link href="/" className="flex items-center gap-3" aria-label="Friedland home">
             <span className="text-xl font-medium uppercase tracking-[0.18em]">Friedland</span>

@@ -48,5 +48,25 @@ for (const size of sizes) {
       // Sous 1024 px, les résultats sont sous le formulaire : le focus y est amené.
       if (size.width < 1024) await expect(heading).toBeFocused();
     });
+
+    test("3 · compact header and intro, folded once results are shown", async ({ page }) => {
+      // Mesures du 2026-12-01 avant ce changement : champ Company name à 427 px (1440) et 497 px (390).
+      const field = await page.getByLabel("Company name").boundingBox();
+      expect(field!.y).toBeLessThanOrEqual(size.width < 1024 ? 420 : 380);
+
+      // L'en-tête reste collé en haut à partir de 1024 px ; sur mobile il défile avec la page.
+      await page.mouse.wheel(0, 600);
+      const header = page.getByRole("banner");
+      if (size.width < 1024) await expect(header).not.toBeInViewport();
+      else await expect(header).toBeInViewport();
+
+      const intro = page.getByTestId("hero-intro");
+      await expect(intro).toBeVisible();
+      await fillTestCase(page);
+      await page.getByRole("button", { name: "Find buyers" }).click();
+      await expect(page.getByTestId("results")).toBeVisible({ timeout: 15_000 });
+      await expect(intro).toBeHidden();
+      await expect(page.getByRole("heading", { name: "Find the right financial partners" })).toBeAttached();
+    });
   });
 }

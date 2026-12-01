@@ -79,9 +79,10 @@ for (const size of sizes) {
 
       const ev = page.getByLabel("Enterprise value (€m)");
       const ticket = page.getByLabel("Equity ticket sought (€m)");
-      // Ticket > VE : signalé tout de suite, sans cliquer sur Find buyers.
+      // Ticket > VE : signalé dès qu'on quitte le champ, sans cliquer sur Find buyers.
       await ev.fill("10");
       await ticket.fill("15");
+      await ticket.press("Tab");
       await expect(page.locator("#ticket-error")).toHaveText("The equity ticket cannot exceed the EV");
       await expect(ticket).toHaveAttribute("aria-invalid", "true");
       // Le champ qui a le focus n'est pas caché sous la barre collante « Find buyers » (WCAG 2.4.11).
@@ -93,8 +94,9 @@ for (const size of sizes) {
       await expect(page.locator("#ticket-error")).toHaveCount(0);
       await expect(page.getByText("i.e. 38% of EV")).toBeVisible();
 
-      // Montant négatif : refusé pendant la saisie.
+      // Montant négatif : refusé en quittant le champ.
       await ev.fill("-5");
+      await ev.press("Tab");
       await expect(page.locator("#ev-error")).toHaveText("Enter an amount in €m, e.g. 12.5");
       await expect(ev).toHaveAttribute("aria-invalid", "true");
       await ev.fill("40");
@@ -103,6 +105,25 @@ for (const size of sizes) {
       // Rien n'a été envoyé : pas de résultats, et pas de « Required » tant qu'on n'a pas soumis.
       await expect(page.getByTestId("results")).toHaveCount(0);
       await expect(page.locator("#company-name-error")).toHaveCount(0);
+    });
+
+    test("4 · typing a valid amount key by key shows no error on the way", async ({ page }) => {
+      const ev = page.getByLabel("Enterprise value (€m)");
+      const ticket = page.getByLabel("Equity ticket sought (€m)");
+      await ticket.fill("15");
+      await ticket.press("Tab");
+      // « 1 », « 12 », « 12. » (et « 0 », « 0. » pour 0.5) : jamais d'erreur rouge avant de quitter le champ.
+      for (const amount of ["12.5", "0.5"]) {
+        await ev.fill("");
+        for (const key of amount) {
+          await ev.press(key);
+          await expect(page.locator("#ev-error")).toHaveCount(0);
+          await expect(page.locator("#ticket-error")).toHaveCount(0);
+        }
+      }
+      // 0.5 < 15 : signalé seulement en quittant la VE.
+      await ev.press("Tab");
+      await expect(page.locator("#ticket-error")).toHaveText("The equity ticket cannot exceed the EV");
     });
 
     test("1 · no element focused with Tab is hidden under the sticky Find buyers bar", async ({ page }) => {

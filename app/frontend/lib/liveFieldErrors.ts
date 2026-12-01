@@ -17,3 +17,19 @@ export function liveAmountErrors(values: FormValues): FieldErrors {
   }
   return live;
 }
+
+/**
+ * Erreurs des montants à afficher : vérifiées quand l'utilisateur quitte le champ (`leftAt` = valeurs du
+ * formulaire à ce moment, null tant qu'aucun montant n'a été quitté), effacées dès que la valeur actuelle
+ * est corrigée. Ainsi « 12. » ou « 0 » en cours de frappe ne s'affichent pas en rouge.
+ */
+export function visibleAmountErrors(values: FormValues, leftAt: FormValues | null): FieldErrors {
+  if (!leftAt) return {};
+  const atLeave = liveAmountErrors(leftAt);
+  const now = liveAmountErrors(values);
+  const visible: FieldErrors = {};
+  for (const field of AMOUNT_FIELDS) {
+    if (atLeave[field] && now[field]) visible[field] = now[field];
+  }
+  return visible;
+}

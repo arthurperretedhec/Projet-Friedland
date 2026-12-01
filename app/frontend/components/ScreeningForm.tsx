@@ -1,10 +1,10 @@
 "use client";
 
-import { type FormEvent, useId } from "react";
+import { type FormEvent, useId, useState } from "react";
 
 import { CompanyLookup } from "@/components/CompanyLookup";
 import { displayName } from "@/lib/companyLookup";
-import { liveAmountErrors } from "@/lib/liveFieldErrors";
+import { visibleAmountErrors } from "@/lib/liveFieldErrors";
 import {
   DEAL_TYPES,
   type FieldErrors,
@@ -94,8 +94,10 @@ function Segmented({
 export function ScreeningForm({ values, errors, busy, onChange, onSubmit }: Props) {
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => onChange({ ...values, [key]: value });
   const share = ticketShareOfEv(values);
-  // Erreur de l'envoi (ou du serveur) en priorité, sinon la vérification en direct des montants.
-  const live = liveAmountErrors(values);
+  // Montants vérifiés quand on quitte le champ (pas à chaque touche), erreur effacée dès qu'elle est corrigée.
+  // Erreur de l'envoi (ou du serveur) en priorité.
+  const [leftAt, setLeftAt] = useState<FormValues | null>(null);
+  const live = visibleAmountErrors(values, leftAt);
   const evError = errors.enterpriseValue ?? live.enterpriseValue;
   const ticketError = errors.equityTicket ?? live.equityTicket;
 
@@ -228,6 +230,7 @@ export function ScreeningForm({ values, errors, busy, onChange, onSubmit }: Prop
             className={`${input} tabular-nums`}
             value={values.enterpriseValue}
             onChange={(e) => set("enterpriseValue", e.target.value)}
+            onBlur={() => setLeftAt(values)}
             placeholder="e.g. 40"
             aria-required="true"
             aria-invalid={!!evError}
@@ -246,6 +249,7 @@ export function ScreeningForm({ values, errors, busy, onChange, onSubmit }: Prop
             className={`${input} tabular-nums`}
             value={values.equityTicket}
             onChange={(e) => set("equityTicket", e.target.value)}
+            onBlur={() => setLeftAt(values)}
             placeholder="e.g. 15"
             aria-required="true"
             aria-invalid={!!ticketError}

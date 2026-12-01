@@ -71,42 +71,65 @@ async def resolve_host(host: str) -> list[str]:
     return [info[4][0] for info in infos]
 
 
-async def _check_public(url: str) -> bool:
-    """False si le site n'existe pas ; BlockedAddress s'il mène à une adresse non publique."""
-    parts = urlsplit(url)
-    if parts.scheme not in ("http", "https") or parts.port not in (None, 80, 443):
-        raise BlockedAddress(url)
+async def _public_addresses(url: str) -> list[str]:
+    """Resolve once; reject every address if any of them is not public."""
     try:
-        addresses = await resolve_host(parts.hostname or "")
+        parts = urlsplit(url)
+        if (
+            parts.scheme not in ("http", "https")
+            or not parts.hostname
+            or parts.username is not None
+            or parts.password is not None
+            or parts.port not in (None, 80, 443)
+        ):
+            raise BlockedAddress(url)
+    except ValueError as exc:
+        raise BlockedAddress(url) from exc
+    try:
+        addresses = await resolve_host(parts.hostname)
     except OSError:
-        return False
+        return []
     if not addresses or not all(ipaddress.ip_address(a.split("%")[0]).is_global for a in addresses):
         raise BlockedAddress(url)
-    return True
+    return list(dict.fromkeys(addresses))
 
 
 async def fetch_page(client: httpx.AsyncClient, url: str) -> tuple[str, str] | None:
-    """(adresse finale, HTML) d'une page, ou None. Vérifie chaque redirection."""
+    """Fetch only the checked IP, preserving the original Host and TLS certificate name."""
     for _ in range(MAX_REDIRECTS + 1):
-        if not await _check_public(url):
+        addresses = await _public_addresses(url)
+        if not addresses:
             return None
-        try:
-            async with client.stream("GET", url) as response:
-                if response.is_redirect and "location" in response.headers:
-                    url = urljoin(url, response.headers["location"])
-                    continue
-                kind = response.headers.get("content-type", "")
-                if response.status_code != 200 or "html" not in kind.lower():
-                    return None
-                body = b""
-                async for chunk in response.aiter_bytes():
-                    body += chunk
-                    if len(body) > MAX_PAGE_BYTES:
+        original = httpx.URL(url)
+        redirected = False
+        for address in addresses:
+            try:
+                # The connection targets the validated IP, so a second DNS lookup cannot rebind it.
+                # TLS still validates the original hostname and virtual hosts see the original Host.
+                async with client.stream(
+                    "GET",
+                    original.copy_with(host=address),
+                    headers={"Host": original.netloc.decode("ascii")},
+                    extensions={"sni_hostname": original.raw_host.decode("ascii")},
+                ) as response:
+                    if response.is_redirect and "location" in response.headers:
+                        url = urljoin(url, response.headers["location"])
+                        redirected = True
                         break
-                return str(response.url), body[:MAX_PAGE_BYTES].decode(
-                    response.encoding or "utf-8", errors="replace"
-                )
-        except httpx.HTTPError:
+                    kind = response.headers.get("content-type", "")
+                    if response.status_code != 200 or "html" not in kind.lower():
+                        return None
+                    body = b""
+                    async for chunk in response.aiter_bytes():
+                        body += chunk
+                        if len(body) > MAX_PAGE_BYTES:
+                            break
+                    return url, body[:MAX_PAGE_BYTES].decode(
+                        response.encoding or "utf-8", errors="replace"
+                    )
+            except httpx.HTTPError:
+                continue
+        if not redirected:
             return None
     return None
 
@@ -149,17 +172,27 @@ async def _sirens_from_site(client: httpx.AsyncClient, website: str) -> dict:
 
 async def _lookup(website: str, name: str) -> dict:
     headers = {"User-Agent": USER_AGENT, "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.5"}
-    async with httpx.AsyncClient(
-        timeout=PAGE_TIMEOUT_S, follow_redirects=False, headers=headers
-    ) as client:
+    async with (
+        # A proxy could resolve the hostname independently, defeating the IP check.
+        # Connections are not reused: two hostnames can resolve to the same IP but need
+        # their own TLS hostname verification.
+        httpx.AsyncClient(
+            timeout=PAGE_TIMEOUT_S,
+            follow_redirects=False,
+            headers=headers,
+            trust_env=False,
+            limits=httpx.Limits(max_keepalive_connections=0),
+        ) as site_client,
+        httpx.AsyncClient(timeout=PAGE_TIMEOUT_S, headers=headers) as registry_client,
+    ):
         try:
-            site = await asyncio.wait_for(_sirens_from_site(client, website), TOTAL_BUDGET_S)
+            site = await asyncio.wait_for(_sirens_from_site(site_client, website), TOTAL_BUDGET_S)
         except asyncio.TimeoutError:
             site = {"opened": False, "checked": [], "sirens": [], "source": None}
 
         companies: list[dict] = []
         for siren in site["sirens"][:3]:
-            for entry in await _registry(client, siren, 3):
+            for entry in await _registry(registry_client, siren, 3):
                 if str(entry.get("siren")) == siren:
                     companies.append(registry_company(entry, "legal_notice", site["source"]))
                     break
@@ -179,7 +212,9 @@ async def _lookup(website: str, name: str) -> dict:
         )
         if name:
             entries = [
-                e for e in await _registry(client, name, 5) if e.get("etat_administratif") == "A"
+                e
+                for e in await _registry(registry_client, name, 5)
+                if e.get("etat_administratif") == "A"
             ]
             companies = [registry_company(e, "name_search", None) for e in entries[:3]]
         if companies:

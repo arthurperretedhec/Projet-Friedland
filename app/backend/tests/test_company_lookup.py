@@ -27,6 +27,8 @@ from app.main import app
 
 SITE = "https://www.brasserie-test.fr/"
 LEGAL = "https://www.brasserie-test.fr/mentions-legales"
+PINNED_SITE = "https://93.184.216.34/"
+PINNED_LEGAL = "https://93.184.216.34/mentions-legales"
 REGISTRY = api.REGISTRY_URL
 HTML = {"content-type": "text/html; charset=utf-8"}
 
@@ -57,9 +59,13 @@ def test_luhn_known_answers():
         ("www.exemple.fr", "https://www.exemple.fr/"),
         ("https://Exemple.fr/contact?x=1", "https://exemple.fr/"),
         ("http://exemple.fr", "http://exemple.fr/"),
+        ("http://exemple.fr:443", "http://exemple.fr:443/"),
         ("exemple", None),
         ("ftp://exemple.fr", None),
         ("https://exemple.fr:8080", None),
+        ("https://exemple.fr:bad", None),
+        ("https://exemple.fr:65536", None),
+        ("https://[::", None),
         ("https://user:pw@exemple.fr", None),
         ("exemple .fr", None),
         ("", None),
@@ -180,12 +186,35 @@ def test_invalid_website_is_422(client):
     assert r.json()["error"]["code"] == "invalid_website"
 
 
+@pytest.mark.parametrize("website", ["https://exemple.fr:bad", "https://[::"])
+def test_malformed_website_is_422_not_a_server_error(client, website):
+    r = client.get("/api/company-lookup", params={"website": website})
+    assert r.status_code == 422
+    assert r.json()["error"]["code"] == "invalid_website"
+
+
+@respx.mock
+def test_site_connection_uses_the_validated_ip_but_keeps_hostname(client):
+    home = respx.get(PINNED_SITE).mock(
+        return_value=httpx.Response(200, text="<p>Bienvenue</p>", headers=HTML)
+    )
+    respx.get(url__startswith=PINNED_SITE).mock(return_value=httpx.Response(404))
+
+    r = client.get("/api/company-lookup", params={"website": SITE})
+
+    assert r.status_code == 200
+    assert r.json()["pages_checked"] == [SITE]
+    request = home.calls.last.request
+    assert request.headers["host"] == "www.brasserie-test.fr"
+    assert request.extensions["sni_hostname"] == "www.brasserie-test.fr"
+
+
 @respx.mock
 def test_siren_from_the_legal_notice(client):
     home = '<footer><a href="/mentions-legales">Mentions légales</a></footer>'
     legal = "<p>Brasserie Test SAS, RCS Lyon 552&nbsp;032&nbsp;534</p>"
-    respx.get(SITE).mock(return_value=httpx.Response(200, text=home, headers=HTML))
-    respx.get(LEGAL).mock(return_value=httpx.Response(200, text=legal, headers=HTML))
+    respx.get(PINNED_SITE).mock(return_value=httpx.Response(200, text=home, headers=HTML))
+    respx.get(PINNED_LEGAL).mock(return_value=httpx.Response(200, text=legal, headers=HTML))
     registry = respx.get(REGISTRY).mock(
         return_value=httpx.Response(200, json={"results": [registry_entry()]})
     )
@@ -208,8 +237,8 @@ def test_siren_from_the_legal_notice(client):
 @respx.mock
 def test_siren_in_the_home_footer_when_no_legal_page(client):
     home = "<footer>SIREN 552 032 534</footer>"
-    respx.get(SITE).mock(return_value=httpx.Response(200, text=home, headers=HTML))
-    respx.get(url__startswith=SITE).mock(return_value=httpx.Response(404))
+    respx.get(PINNED_SITE).mock(return_value=httpx.Response(200, text=home, headers=HTML))
+    respx.get(url__startswith=PINNED_SITE).mock(return_value=httpx.Response(404))
     respx.get(REGISTRY).mock(return_value=httpx.Response(200, json={"results": [registry_entry()]}))
 
     body = client.get("/api/company-lookup", params={"website": SITE}).json()
@@ -220,8 +249,10 @@ def test_siren_in_the_home_footer_when_no_legal_page(client):
 
 @respx.mock
 def test_no_siren_gives_name_candidates_to_check(client):
-    respx.get(SITE).mock(return_value=httpx.Response(200, text="<p>Bienvenue</p>", headers=HTML))
-    respx.get(url__startswith=SITE).mock(return_value=httpx.Response(404))
+    respx.get(PINNED_SITE).mock(
+        return_value=httpx.Response(200, text="<p>Bienvenue</p>", headers=HTML)
+    )
+    respx.get(url__startswith=PINNED_SITE).mock(return_value=httpx.Response(404))
     closed = registry_entry(siren="433432820", name="BRASSERIE FERMEE", state="C")
     respx.get(REGISTRY).mock(
         return_value=httpx.Response(200, json={"results": [closed, registry_entry()]})
@@ -240,8 +271,10 @@ def test_no_siren_gives_name_candidates_to_check(client):
 
 @respx.mock
 def test_nothing_found_without_a_name(client):
-    respx.get(SITE).mock(return_value=httpx.Response(200, text="<p>Bienvenue</p>", headers=HTML))
-    respx.get(url__startswith=SITE).mock(return_value=httpx.Response(404))
+    respx.get(PINNED_SITE).mock(
+        return_value=httpx.Response(200, text="<p>Bienvenue</p>", headers=HTML)
+    )
+    respx.get(url__startswith=PINNED_SITE).mock(return_value=httpx.Response(404))
 
     body = client.get("/api/company-lookup", params={"website": SITE}).json()
 
@@ -259,13 +292,23 @@ def test_private_address_is_refused(client, monkeypatch):
     assert r.json()["error"]["code"] == "invalid_website"
 
 
+def test_mixed_public_and_private_dns_answers_are_refused(client, monkeypatch):
+    async def mixed(host):
+        return ["93.184.216.34", "10.0.0.5"]
+
+    monkeypatch.setattr(api, "resolve_host", mixed)
+    r = client.get("/api/company-lookup", params={"website": SITE})
+    assert r.status_code == 422
+    assert r.json()["error"]["code"] == "invalid_website"
+
+
 @respx.mock
 def test_redirect_to_a_private_address_is_refused(client, monkeypatch):
     async def resolve(host):
         return ["10.0.0.5"] if host == "internal.example.fr" else ["93.184.216.34"]
 
     monkeypatch.setattr(api, "resolve_host", resolve)
-    respx.get(SITE).mock(
+    respx.get(PINNED_SITE).mock(
         return_value=httpx.Response(302, headers={"location": "http://internal.example.fr/"})
     )
     r = client.get("/api/company-lookup", params={"website": SITE})
@@ -274,8 +317,10 @@ def test_redirect_to_a_private_address_is_refused(client, monkeypatch):
 
 @respx.mock
 def test_registry_down_is_502(client):
-    respx.get(SITE).mock(return_value=httpx.Response(200, text="SIREN 552 032 534", headers=HTML))
-    respx.get(url__startswith=SITE).mock(return_value=httpx.Response(404))
+    respx.get(PINNED_SITE).mock(
+        return_value=httpx.Response(200, text="SIREN 552 032 534", headers=HTML)
+    )
+    respx.get(url__startswith=PINNED_SITE).mock(return_value=httpx.Response(404))
     respx.get(REGISTRY).mock(return_value=httpx.Response(500))
 
     r = client.get("/api/company-lookup", params={"website": SITE})

@@ -28,17 +28,21 @@ def normalize_website(raw: str) -> str | None:
         return None
     if "://" not in text:
         text = "https://" + text
-    parts = urlsplit(text)
+    try:
+        parts = urlsplit(text)
+        port = parts.port  # Invalid ports and malformed IPv6 addresses raise ValueError.
+    except ValueError:
+        return None
     if parts.scheme not in ("http", "https") or not parts.hostname:
         return None
     if parts.username or parts.password:
         return None
-    if parts.port not in (None, 80, 443):
+    if port not in (None, 80, 443):
         return None
     host = parts.hostname.lower()
     if "." not in host:
         return None
-    return f"{parts.scheme}://{host}/"
+    return f"{parts.scheme}://{host}{f':{port}' if port is not None else ''}/"
 
 
 # --- Texte d'une page HTML ------------------------------------------------------------------------

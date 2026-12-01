@@ -22,7 +22,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from app.logic.company_lookup import is_holding_code, naf_label
+from app.logic.company_lookup import is_holding_code
 from app.logic.reference import (
     GEO_FRANCE,
     GEO_FRENCH_REGIONS,
@@ -41,6 +41,7 @@ from .models import (
     CriterionResult,
     Fund,
     FundResult,
+    HoldingNaf,
     Operation,
     ScoringConfig,
     ScoringResult,
@@ -372,11 +373,36 @@ def _names(holdings: list, limit: int = 2) -> str:
     return shown + (f" and {more} more" if more > 0 else "")
 
 
-def _rule_proven_experience(op: Operation, fund: Fund, params: Mapping[str, float]) -> _Outcome:
-    """G9 : le fonds détient-il déjà une entreprise comparable (même code NAF) ? Un bonus.
+# G9 : niveau de proximité entre le NAF d'une participation et celui de la cible, du plus proche au
+# plus large. Code complet (5 caractères, ex. 10.71C), classe (4 chiffres, 10.71), groupe
+# (3 chiffres, 10.7), division (2 chiffres, 10). Les trois premiers niveaux exigent un NAF vérifié.
+_G9_LEVELS = (
+    ("exact_share", 6, "same activity code"),
+    ("class_share", 5, "same activity, another sub-class"),
+    ("group_share", 4, "same group"),
+    ("division_share", 2, "same field"),
+)
 
-    Même activité (4 chiffres, ex. 11.05) : NAF vérifié seulement. Même domaine (2 chiffres) :
-    vérifié ou estimé. Sans NAF connu chez le fonds : 0, jamais « donnée manquante ».
+
+def _g9_level(holding_code: str, target: str, verified: bool) -> str | None:
+    """Meilleur niveau atteint par une participation (une seule fois par participation)."""
+    for share, length, _ in _G9_LEVELS:
+        if share != "division_share" and not verified:
+            continue
+        if holding_code[:length] == target[:length]:
+            return share
+    return None
+
+
+def _rule_proven_experience(op: Operation, fund: Fund, params: Mapping[str, float]) -> _Outcome:
+    """G9 : le fonds détient-il déjà des entreprises comparables (code NAF) ? Un bonus.
+
+    Chaque participation compte une fois, à son niveau le plus proche : même code complet
+    (`exact_share` du bonus), même classe à 4 chiffres avec une autre lettre (`class_share`), même
+    groupe à 3 chiffres (`group_share`) : NAF vérifié seulement ; même division à 2 chiffres
+    (`division_share`) : vérifié ou estimé. Les parts s'additionnent, plafonnées à 100 % : deux
+    participations au même code donnent le bonus complet. Sans NAF connu chez le fonds : 0, jamais
+    « donnée manquante ».
     """
     target = usable_naf(op)
     if target is None:
@@ -384,28 +410,28 @@ def _rule_proven_experience(op: Operation, fund: Fund, params: Mapping[str, floa
     known = [h for h in fund.holding_nafs if not is_holding_code(h.naf_code)]
     if not known:
         return _Outcome("none", "No holding of this fund has a known NAF code yet.", 0.0)
-    same_class = [h for h in known if h.verified and h.naf_code[:5] == target[:5]]
-    if same_class:
+    by_level: dict[str, list[HoldingNaf]] = {}
+    for h in known:
+        level = _g9_level(h.naf_code, target, h.verified)
+        if level is not None:
+            by_level.setdefault(level, []).append(h)
+    if not by_level:
         return _Outcome(
-            "full",
-            f"Already holds a company with the same activity as the target ({target}): "
-            f"{_names(same_class)}.",
-            1.0,
+            "none",
+            f"None of the {len(known)} holdings with a known NAF code is in the target's field "
+            f"({target[:2]}).",
+            0.0,
         )
-    same_division = [h for h in known if h.naf_code[:2] == target[:2]]
-    if same_division:
-        field = naf_label(target) or f"division {target[:2]}"
-        return _Outcome(
-            "partial",
-            f"Holds a company in the same field ({field}): {_names(same_division)}.",
-            params["division_ratio"],
-        )
-    return _Outcome(
-        "none",
-        f"None of the {len(known)} holdings with a known NAF code is in the target's field "
-        f"({target[:2]}).",
-        0.0,
-    )
+    exact = Decimal(0)
+    parts = []
+    for share, _, label in _G9_LEVELS:
+        found = by_level.get(share, [])
+        if found:
+            exact += Decimal(str(params[share])) * len(found)
+            parts.append(f"{len(found)} with the {label} ({_names(found)})")
+    ratio = float(min(exact, Decimal(1)))
+    status = "full" if ratio >= 1 else "partial"
+    return _Outcome(status, f"Comparable holdings for {target}: " + "; ".join(parts) + ".", ratio)
 
 
 _Rule = Callable[[Operation, Fund, Mapping[str, float]], _Outcome]
@@ -442,7 +468,12 @@ _PARAM_RANGES: dict[str, dict[str, tuple[float, float]]] = {
     "lead_capacity": {"partial_ratio": (0, 1)},
     "geography": {"partial_ratio": (0, 1)},
     "transaction_speciality": {"no_speciality_ratio": (0, 1)},
-    "proven_experience": {"division_ratio": (0, 1)},
+    "proven_experience": {
+        "exact_share": (0, 1),
+        "class_share": (0, 1),
+        "group_share": (0, 1),
+        "division_share": (0, 1),
+    },
 }
 # Seuils dont le « partiel » ne peut pas être plus strict que le « complet ».
 _ORDERED_PARAMS = {

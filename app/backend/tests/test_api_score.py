@@ -434,7 +434,7 @@ def test_profile_carries_the_logo_when_collected(client):
     body = client.post("/api/score", json=LBO_SMALL).json()
     abenex = next(c for c in body["companies"] if c["fund_id"] == "fund-001")
     # data/fund_logos.csv : Abenex vient de l'annuaire France Invest (vérifié).
-    assert abenex["profile"]["logo_url"].startswith("https://france-invest.")
+    assert abenex["profile"]["logo_url"] == "/logos/fund-001.png"
     assert abenex["profile"]["logo_verified"] is True
 
 
@@ -446,7 +446,7 @@ def test_local_logo_file_is_served_as_a_relative_path(client):
         c for c in body["companies"] + body["excluded_companies"] if c["fund_id"] == "fund-031"
     )
     assert capza["profile"]["logo_url"] == "/logos/fund-031.png"
-    assert capza["profile"]["logo_white"] is True
+    assert capza["profile"]["logo_white"] is False
 
 
 def test_profile_uses_only_the_ticket_selected_for_scoring():

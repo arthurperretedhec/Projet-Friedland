@@ -7,11 +7,12 @@ export default function Home() {
     <div className="flex min-h-screen flex-col">
       <SiteHeader current="screening" />
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-6 py-10 sm:px-10">
-        <section className="mb-10 max-w-4xl">
+      {/* group : l'introduction se replie dès que des résultats sont affichés (group-has-…). */}
+      <main className="group mx-auto w-full max-w-[1440px] flex-1 px-6 py-6 sm:px-10 sm:py-8">
+        <section className="mb-6 max-w-4xl">
           <p className="label-caps">Sell-side · financial buyers</p>
-          <h2 className="display-light rule-blue mt-3 text-[clamp(2.25rem,5vw,4rem)]">Find the right financial partners</h2>
-          <p className="mt-6 max-w-2xl text-base leading-relaxed">
+          <h2 className="display-light rule-blue mt-2 text-[clamp(1.75rem,3.5vw,2.75rem)]">Find the right financial partners</h2>
+          <p data-testid="hero-intro" className="mt-4 max-w-2xl text-sm leading-relaxed group-has-[[data-testid=results]]:hidden">
             Describe the target: funds are filtered, scored and ranked. Pick the ones that go into the discussion
             materials and preview their banner.
           </p>

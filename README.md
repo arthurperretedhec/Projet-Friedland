@@ -37,7 +37,8 @@ EDHEC Business School course project, *Programming and AI for Corporate Finance*
 3. `npm run dev`: starts the app.
 4. Open **http://127.0.0.1:3000** in your browser. To stop the app, press `Ctrl+C` in the terminal.
 
-`npm run demo` runs the same app offline: all data is in CSV files and the app never calls a website.
+`npm run demo` runs the same app. With the default settings it works offline: all data is in CSV files and
+the app calls no external website. The optional target lookup (`COMPANY_LOOKUP=live`) needs internet.
 
 **On Windows:**
 
@@ -61,6 +62,7 @@ GitHub runs the same command on every pull request.
 | Management companies and strategies (criteria, sectors, stake, deal types, tickets) | fund websites, press releases, France Invest directory, AMF GECO; sources in `source_log.csv` | 112 companies, 153 strategies |
 | Equity tickets | strategies file, completed by the tickets workbook `fund_tickets.csv` | see `app/docs/scoring.md` |
 | Current portfolio holdings | each fund's own website, with the source page and collection date on every row | 2,834 holdings for 99 of 112 companies |
+| NAF codes of the holdings (bonus G9) | company websites (legal notices and other pages) and the public company register (recherche-entreprises.api.gouv.fr); source status on every row | `app/backend/data/naf_lookup/` |
 
 All files are in `app/backend/data/` (CSV, comma-separated, UTF-8). Data was collected by hand and with AI
 assistance in November 2026, respecting each site's terms; no paid database (PitchBook, Capital IQ,
@@ -70,10 +72,16 @@ written by the AI are flagged in the data (`ai_summary`, `ai_classified`).
 ## How the score works
 
 - **Eliminatory criteria** exclude a strategy: deal type, minimum and maximum ticket (with a 0.75–1.25
-  tolerance, because published tickets are indicative), stake sought, fund type.
+  tolerance, because published tickets are indicative), stake sought.
 - **Graded criteria** add up to 100 points: sector 40, fund type 25, lead capacity 15, geography 10,
   transaction speciality 10.
-- A missing value is never treated as zero: it never excludes a fund and is reported in the explanation.
+- **Bonus G9 "proven experience"** (up to +15 points, score capped at 100): when the target's NAF code
+  (the official INSEE activity code) is known, a fund earns points for each current holding with the same
+  or a close NAF code (sources in the table above). The target's code is found from its website only when the
+  `COMPANY_LOOKUP=live` setting is on (off by default); without it, G9 does
+  not apply and the score is unchanged.
+- In the main criteria, a missing value never excludes a fund: a graded criterion gets half its points, and
+  the gap is reported in the explanation. For G9, a fund with no usable NAF code simply gets no bonus.
 
 Full rules, hand-worked examples and tests: [app/docs/scoring.md](app/docs/scoring.md) and
 [app/docs/acceptance.md](app/docs/acceptance.md).

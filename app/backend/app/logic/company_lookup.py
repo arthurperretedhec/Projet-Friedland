@@ -16,6 +16,8 @@ import re
 from collections import Counter
 from urllib.parse import urljoin, urlsplit
 
+from app.data.naf_rev2 import load_naf_rev2
+
 # --- Adresse du site ------------------------------------------------------------------------------
 
 
@@ -165,97 +167,99 @@ def find_sirens(text: str) -> list[str]:
 # Codes d'une société de tête (holding, siège, gestion de fonds) : ils ne disent pas le métier.
 HOLDING_CODES = frozenset({"64.20Z", "64.30Z", "66.30Z", "70.10Z"})
 
-# Division NAF (2 chiffres) -> (libellé court, secteur de l'app ou None). Proposition, à confirmer
-# par l'utilisateur à l'écran ; les exceptions par classe (4 chiffres) sont dans _CLASS_SECTORS.
-NAF_DIVISIONS: dict[str, tuple[str, str | None]] = {
-    "01": ("Crop and animal production", "agriculture"),
-    "02": ("Forestry and logging", "agriculture"),
-    "03": ("Fishing and aquaculture", "agriculture"),
-    "05": ("Mining of coal", "energy_environment"),
-    "06": ("Extraction of oil and gas", "energy_environment"),
-    "07": ("Mining of metal ores", "industrials"),
-    "08": ("Other mining and quarrying", "industrials"),
-    "09": ("Mining support services", "energy_environment"),
-    "10": ("Food products", "food_beverage"),
-    "11": ("Beverages", "food_beverage"),
-    "12": ("Tobacco products", "food_beverage"),
-    "13": ("Textiles", "industrials"),
-    "14": ("Wearing apparel", "consumer_retail"),
-    "15": ("Leather and footwear", "consumer_retail"),
-    "16": ("Wood products", "industrials"),
-    "17": ("Paper products", "industrials"),
-    "18": ("Printing", "industrials"),
-    "19": ("Refined petroleum products", "energy_environment"),
-    "20": ("Chemicals", "industrials"),
-    "21": ("Pharmaceuticals", "healthcare"),
-    "22": ("Rubber and plastics", "industrials"),
-    "23": ("Non-metallic mineral products", "industrials"),
-    "24": ("Basic metals", "industrials"),
-    "25": ("Fabricated metal products", "industrials"),
-    "26": ("Computer, electronic and optical products", "industrials"),
-    "27": ("Electrical equipment", "industrials"),
-    "28": ("Machinery and equipment", "industrials"),
-    "29": ("Motor vehicles", "industrials"),
-    "30": ("Other transport equipment", "industrials"),
-    "31": ("Furniture", "consumer_retail"),
-    "32": ("Other manufacturing", "consumer_retail"),
-    "33": ("Repair and installation of machinery", "industrials"),
-    "35": ("Electricity, gas and steam", "energy_environment"),
-    "36": ("Water supply", "energy_environment"),
-    "37": ("Sewerage", "energy_environment"),
-    "38": ("Waste management and recycling", "energy_environment"),
-    "39": ("Remediation", "energy_environment"),
-    "41": ("Construction of buildings", "construction_real_estate"),
-    "42": ("Civil engineering", "construction_real_estate"),
-    "43": ("Specialised construction", "construction_real_estate"),
-    "45": ("Motor vehicle trade and repair", "consumer_retail"),
-    "46": ("Wholesale trade", "business_services"),
-    "47": ("Retail trade", "consumer_retail"),
-    "49": ("Land transport", "transport_logistics"),
-    "50": ("Water transport", "transport_logistics"),
-    "51": ("Air transport", "transport_logistics"),
-    "52": ("Warehousing and transport support", "transport_logistics"),
-    "53": ("Postal and courier", "transport_logistics"),
-    "55": ("Accommodation", "consumer_retail"),
-    "56": ("Restaurants and bars", "consumer_retail"),
-    "58": ("Publishing", "media_telecom"),
-    "59": ("Film, video and music", "media_telecom"),
-    "60": ("Broadcasting", "media_telecom"),
-    "61": ("Telecommunications", "media_telecom"),
-    "62": ("Computer programming and consultancy", "software_it"),
-    "63": ("Information services", "software_it"),
-    "64": ("Financial services", "financial_services"),
-    "65": ("Insurance", "financial_services"),
-    "66": ("Auxiliary financial services", "financial_services"),
-    "68": ("Real estate", "construction_real_estate"),
-    "69": ("Legal and accounting", "business_services"),
-    "70": ("Head offices and management consultancy", "business_services"),
-    "71": ("Architecture and engineering", "business_services"),
-    "72": ("Scientific research", "business_services"),
-    "73": ("Advertising and market research", "business_services"),
-    "74": ("Other professional activities", "business_services"),
-    "75": ("Veterinary activities", "healthcare"),
-    "77": ("Rental and leasing", "business_services"),
-    "78": ("Employment activities", "business_services"),
-    "79": ("Travel agencies", "consumer_retail"),
-    "80": ("Security services", "business_services"),
-    "81": ("Building services and landscaping", "business_services"),
-    "82": ("Office support services", "business_services"),
-    "84": ("Public administration", None),
-    "85": ("Education", "education"),
-    "86": ("Human health", "healthcare"),
-    "87": ("Residential care", "healthcare"),
-    "88": ("Social work", "healthcare"),
-    "90": ("Creative and arts activities", "media_telecom"),
-    "91": ("Libraries and museums", "media_telecom"),
-    "92": ("Gambling", "consumer_retail"),
-    "93": ("Sports and recreation", "consumer_retail"),
-    "94": ("Membership organisations", None),
-    "95": ("Repair of computers and household goods", "business_services"),
-    "96": ("Other personal services", "consumer_retail"),
-    "97": ("Households as employers", None),
-    "98": ("Households' own production", None),
-    "99": ("Extraterritorial organisations", None),
+# Division NAF (2 chiffres) -> secteur de l'app proposé (None = pas de secteur). Les 88 divisions
+# sont celles de l'INSEE (data/naf_rev2.csv, test_naf_rev2.py) ; le choix du secteur est le NÔTRE
+# (nos 10 secteurs suivent le vocabulaire des fonds, pas la NAF) : proposition que l'utilisateur
+# confirme à l'écran, table complète dans app/docs/scoring.md. Exceptions plus bas.
+DIVISION_SECTORS: dict[str, str | None] = {
+    "01": "agriculture",  # A Culture et production animale, chasse et services annexes
+    "02": "agriculture",  # A Sylviculture et exploitation forestière
+    "03": "agriculture",  # A Pêche et aquaculture
+    "05": "energy_environment",  # B Extraction de houille et de lignite
+    "06": "energy_environment",  # B Extraction d'hydrocarbures
+    "07": "industrials",  # B Extraction de minerais métalliques
+    "08": "industrials",  # B Autres industries extractives
+    "09": "energy_environment",  # B Services de soutien aux industries extractives
+    "10": "food_beverage",  # C Industries alimentaires
+    "11": "food_beverage",  # C Fabrication de boissons
+    "12": "food_beverage",  # C Fabrication de produits à base de tabac
+    "13": "industrials",  # C Fabrication de textiles
+    "14": "consumer_retail",  # C Industrie de l'habillement
+    "15": "consumer_retail",  # C Industrie du cuir et de la chaussure
+    "16": "industrials",  # C Travail du bois et fabrication d'articles en bois et en liège, à l'…
+    "17": "industrials",  # C Industrie du papier et du carton
+    "18": "industrials",  # C Imprimerie et reproduction d'enregistrements
+    "19": "energy_environment",  # C Cokéfaction et raffinage
+    "20": "industrials",  # C Industrie chimique
+    "21": "healthcare",  # C Industrie pharmaceutique
+    "22": "industrials",  # C Fabrication de produits en caoutchouc et en plastique
+    "23": "industrials",  # C Fabrication d'autres produits minéraux non métalliques
+    "24": "industrials",  # C Métallurgie
+    "25": "industrials",  # C Fabrication de produits métalliques, à l'exception des machines et …
+    "26": "industrials",  # C Fabrication de produits informatiques, électroniques et optiques
+    "27": "industrials",  # C Fabrication d'équipements électriques
+    "28": "industrials",  # C Fabrication de machines et équipements n.c.a.
+    "29": "industrials",  # C Industrie automobile
+    "30": "industrials",  # C Fabrication d'autres matériels de transport
+    "31": "consumer_retail",  # C Fabrication de meubles
+    "32": "consumer_retail",  # C Autres industries manufacturières
+    "33": "industrials",  # C Réparation et installation de machines et d'équipements
+    "35": "energy_environment",  # D Production et distribution d'électricité, de gaz, de vapeur …
+    "36": "energy_environment",  # E Captage, traitement et distribution d'eau
+    "37": "energy_environment",  # E Collecte et traitement des eaux usées
+    "38": "energy_environment",  # E Collecte, traitement et élimination des déchets ; récupération
+    "39": "energy_environment",  # E Dépollution et autres services de gestion des déchets
+    "41": "construction_real_estate",  # F Construction de bâtiments
+    "42": "construction_real_estate",  # F Génie civil
+    "43": "construction_real_estate",  # F Travaux de construction spécialisés
+    "45": "consumer_retail",  # G Commerce et réparation d'automobiles et de motocycles
+    "46": "business_services",  # G Commerce de gros, à l'exception des automobiles et des motocy…
+    "47": "consumer_retail",  # G Commerce de détail, à l'exception des automobiles et des motocy…
+    "49": "transport_logistics",  # H Transports terrestres et transport par conduites
+    "50": "transport_logistics",  # H Transports par eau
+    "51": "transport_logistics",  # H Transports aériens
+    "52": "transport_logistics",  # H Entreposage et services auxiliaires des transports
+    "53": "transport_logistics",  # H Activités de poste et de courrier
+    "55": "consumer_retail",  # I Hébergement
+    "56": "consumer_retail",  # I Restauration
+    "58": "media_telecom",  # J Édition
+    "59": "media_telecom",  # J Production de films cinématographiques, de vidéo et de programmes…
+    "60": "media_telecom",  # J Programmation et diffusion
+    "61": "media_telecom",  # J Télécommunications
+    "62": "software_it",  # J Programmation, conseil et autres activités informatiques
+    "63": "software_it",  # J Services d'information
+    "64": "financial_services",  # K Activités des services financiers, hors assurance et caisses…
+    "65": "financial_services",  # K Assurance
+    "66": "financial_services",  # K Activités auxiliaires de services financiers et d'assurance
+    "68": "construction_real_estate",  # L Activités immobilières
+    "69": "business_services",  # M Activités juridiques et comptables
+    "70": "business_services",  # M Activités des sièges sociaux ; conseil de gestion
+    "71": "business_services",  # M Activités d'architecture et d'ingénierie ; activités de contr…
+    "72": "business_services",  # M Recherche-développement scientifique
+    "73": "business_services",  # M Publicité et études de marché
+    "74": "business_services",  # M Autres activités spécialisées, scientifiques et techniques
+    "75": "healthcare",  # M Activités vétérinaires
+    "77": "business_services",  # N Activités de location et location-bail
+    "78": "business_services",  # N Activités liées à l'emploi
+    "79": "consumer_retail",  # N Activités des agences de voyage, voyagistes, services de réserv…
+    "80": "business_services",  # N Enquêtes et sécurité
+    "81": "business_services",  # N Services relatifs aux bâtiments et aménagement paysager
+    "82": "business_services",  # N Activités administratives et autres activités de soutien aux …
+    "84": None,  # O Administration publique et défense ; sécurité sociale obligatoire
+    "85": "education",  # P Enseignement
+    "86": "healthcare",  # Q Activités pour la santé humaine
+    "87": "healthcare",  # Q Hébergement médico-social et social
+    "88": "healthcare",  # Q Action sociale sans hébergement
+    "90": "media_telecom",  # R Activités créatives, artistiques et de spectacle
+    "91": "media_telecom",  # R Bibliothèques, archives, musées et autres activités culturelles
+    "92": "consumer_retail",  # R Organisation de jeux de hasard et d'argent
+    "93": "consumer_retail",  # R Activités sportives, récréatives et de loisirs
+    "94": None,  # S Activités des organisations associatives
+    "95": "business_services",  # S Réparation d'ordinateurs et de biens personnels et domestiques
+    "96": "consumer_retail",  # S Autres services personnels
+    "97": None,  # T Activités des ménages en tant qu'employeurs de personnel domestique
+    "98": None,  # T Activités indifférenciées des ménages en tant que producteurs de biens et se…
+    "99": None,  # U Activités des organisations et organismes extraterritoriaux
 }
 
 _CLASS_SECTORS = {
@@ -266,6 +270,13 @@ _CLASS_SECTORS = {
     "47.74": "healthcare",  # articles médicaux et orthopédiques
     "58.21": "software_it",  # édition de jeux électroniques
     "58.29": "software_it",  # édition de logiciels
+}
+
+# Exceptions par groupe (3 chiffres) : la division 46 (commerce de gros) mélange tous les produits ;
+# le groupe dit lequel. Une exception de classe (_CLASS_SECTORS) reste prioritaire.
+_GROUP_SECTORS = {
+    "46.2": "agriculture",  # gros de produits agricoles bruts et d'animaux vivants
+    "46.3": "food_beverage",  # gros de produits alimentaires, de boissons et de tabac
 }
 
 _NAF = re.compile(r"^\d{2}\.\d{2}[A-Z]$")
@@ -280,8 +291,11 @@ def is_holding_code(naf: str | None) -> bool:
 
 
 def naf_label(naf: str | None) -> str | None:
-    division = naf_division(naf)
-    return NAF_DIVISIONS[division][0] if division in NAF_DIVISIONS else None
+    """Libellé officiel INSEE de la sous-classe (data/naf_rev2.csv) ; None si code inconnu."""
+    if not naf or not _NAF.match(naf):
+        return None
+    entry = load_naf_rev2().get(naf)
+    return entry.label if entry else None
 
 
 def sector_for_naf(naf: str | None) -> str | None:
@@ -292,7 +306,9 @@ def sector_for_naf(naf: str | None) -> str | None:
     assert naf is not None
     if naf[:5] in _CLASS_SECTORS:
         return _CLASS_SECTORS[naf[:5]]
-    return NAF_DIVISIONS.get(division, (None, None))[1]
+    if naf[:4] in _GROUP_SECTORS:
+        return _GROUP_SECTORS[naf[:4]]
+    return DIVISION_SECTORS.get(division)
 
 
 # --- Réponse du registre --------------------------------------------------------------------------

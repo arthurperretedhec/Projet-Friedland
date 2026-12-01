@@ -1,15 +1,31 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
+import { ScoreBreakdown } from "@/components/ScoreBreakdown";
 import { SiteHeader } from "@/components/SiteHeader";
 import {
   CONFIDENCE_LEVELS,
   CRITERIA_TOTAL,
-  FILTERS,
+  DATABASE,
+  EXAMPLE_DEAL,
+  EXAMPLE_FUND,
+  GATES,
+  groupWeight,
   MISSING_DATA_SHARE,
+  NAF_BONUS,
+  NOT_COUNTED,
   SCORED_CRITERIA,
+  TIE_BREAKS,
+  WEIGHT_GROUPS,
 } from "@/lib/methodology";
 import { TIER_LABELS, TIER_THRESHOLDS, type Tier } from "@/lib/score";
+
+export const metadata: Metadata = {
+  title: "Methodology | Friedland",
+  description:
+    "How to read a Friedland longlist: who is ruled out, what weighs most in the score, how to read a tier and a confidence level, and what the tool cannot know.",
+};
 
 // "Tier 1 · contact first" -> "Contact first": the action shown in the ranking, kept in one place.
 const action = (tier: Tier) => {
@@ -17,45 +33,41 @@ const action = (tier: Tier) => {
   return a.charAt(0).toUpperCase() + a.slice(1);
 };
 
-export const metadata: Metadata = {
-  title: "Methodology | Friedland",
-  description: "How Friedland ranks French private equity firms: sourced data, eliminatory filters, a 100-point score and a confidence level.",
-};
-
 const figures = [
-  { value: "112", label: "French PE firms" },
-  { value: "153", label: "Investment strategies" },
-  { value: String(CRITERIA_TOTAL), label: "Criteria per fund" },
-] as const;
-
-const process = [
-  { title: "Collect", text: "112 firms and 153 strategies, each figure stored with its source link and collection date." },
-  { title: "Filter", text: `${FILTERS.length} eliminatory gates: ${FILTERS.join(", ").toLowerCase()}. One failed gate rules the fund out.` },
-  { title: "Score", text: `${SCORED_CRITERIA.length} weighted criteria add up to 100 points, each with the reason for its points.` },
-  { title: "Prioritise", text: "Funds are grouped into three tiers and each one carries a confidence level." },
-] as const;
-
-const tiers = [
-  { tier: 1, range: `${TIER_THRESHOLDS.tier1} and above`, text: "Strong fit on the criteria that matter: the first calls." },
-  { tier: 2, range: `${TIER_THRESHOLDS.tier2} to ${TIER_THRESHOLDS.tier1 - 1}`, text: "Credible fit with gaps to check before reaching out." },
-  { tier: 3, range: `Below ${TIER_THRESHOLDS.tier2}`, text: "Eligible but partial fit: worth a look for a wider process." },
-] as const;
-
-const comparison = [
-  { topic: "Time", manual: "Hours of research across dozens of websites", friedland: "A ranked longlist in a few minutes" },
-  { topic: "Rationale", manual: "Implicit judgement, hard to defend", friedland: "Points per criterion, each one explained" },
-  { topic: "Sources", manual: "Paid databases your client cannot check", friedland: "Public sources, with link and date" },
-  { topic: "Missing data", manual: "Ignored or guessed", friedland: "Neutral rule and a visible confidence level" },
+  { value: String(DATABASE.firms), label: "French PE firms" },
+  { value: String(DATABASE.strategies), label: "Investment strategies" },
+  { value: "0", label: "Paid databases" },
 ] as const;
 
 const sections = [
-  { id: "process", label: "Process" },
-  { id: "score", label: "Score" },
-  { id: "confidence", label: "Confidence" },
-  { id: "tiers", label: "Tiers" },
+  { id: "glance", label: "At a glance" },
+  { id: "filters", label: "Who is ruled out" },
+  { id: "weights", label: "What weighs most" },
+  { id: "reading", label: "Reading a result" },
+  { id: "limits", label: "What it cannot know" },
   { id: "sources", label: "Sources" },
-  { id: "why", label: "Why Friedland" },
+  { id: "details", label: "Detailed rules" },
 ] as const;
+
+const funnel = [
+  { label: "Strategies screened", value: EXAMPLE_DEAL.screened, tone: "bg-[var(--navy)]" },
+  { label: "Ruled out by a filter", value: EXAMPLE_DEAL.ruledOut, tone: "bg-[var(--tier3-bar)]" },
+  { label: "Eligible strategies", value: EXAMPLE_DEAL.passed, tone: "bg-[var(--tier2-bar)]" },
+  { label: "Firms ranked (best strategy each)", value: EXAMPLE_DEAL.firms, tone: "bg-[var(--tier2-bar)]" },
+  { label: "Tier 1 · contact first", value: EXAMPLE_DEAL.tiers[1], tone: "bg-[var(--accent)]" },
+] as const;
+
+const tiers = [
+  { tier: 1 as Tier, range: `${TIER_THRESHOLDS.tier1}+` },
+  { tier: 2 as Tier, range: `${TIER_THRESHOLDS.tier2}–${TIER_THRESHOLDS.tier1 - 1}` },
+  { tier: 3 as Tier, range: `< ${TIER_THRESHOLDS.tier2}` },
+] as const;
+
+const TIER_TONE: Record<Tier, string> = {
+  1: "bg-[var(--tier1-bg)] text-[var(--tier1-text)]",
+  2: "bg-[var(--tier2-bg)] text-[var(--tier2-text)]",
+  3: "bg-[var(--tier3-bg)] text-[var(--tier3-text)]",
+};
 
 // Shades of the brand aubergine for the five score segments, darkest = heaviest weight.
 const SEGMENT_SHADES = ["bg-[#49004b]", "bg-[#6d2a6f]", "bg-[#8f5491]", "bg-[#b083b2]", "bg-[#cfb3d0]"] as const;
@@ -66,6 +78,32 @@ function SectionTitle({ id, eyebrow, title }: { id: string; eyebrow: string; tit
       <p className="label-caps">{eyebrow}</p>
       <h2 id={id} className="display-light rule-blue mt-3 text-3xl sm:text-4xl">{title}</h2>
     </>
+  );
+}
+
+function Callout({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <li className="flex gap-4">
+      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm font-medium text-white">
+        {n}
+      </span>
+      <div>
+        <h3 className="font-medium text-[var(--heading)]">{title}</h3>
+        <div className="mt-1 text-sm leading-relaxed text-[var(--muted)]">{children}</div>
+      </div>
+    </li>
+  );
+}
+
+function Detail({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="group border-b border-[var(--border)]">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-medium text-[var(--heading)] hover:text-[var(--accent)] [&::-webkit-details-marker]:hidden">
+        {title}
+        <span aria-hidden="true" className="text-xl font-light text-[var(--accent)] transition-transform group-open:rotate-45">+</span>
+      </summary>
+      <div className="pb-6 text-sm leading-relaxed text-[var(--muted)]">{children}</div>
+    </details>
   );
 }
 
@@ -81,11 +119,11 @@ export default function MethodologyPage() {
             <div className="mt-5 grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">
               <div>
                 <h1 className="max-w-3xl text-[clamp(2.4rem,4.6vw,4.5rem)] font-light leading-[1.08] tracking-[0.015em] !text-white">
-                  A transparent score, <span className="italic">built on verifiable data.</span>
+                  How to read <span className="italic">a Friedland longlist.</span>
                 </h1>
                 <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/85">
-                  Every ranking can be traced back to its criteria and its sources, so the buyer list you
-                  present can be defended line by line.
+                  Friedland ranks French private equity firms as financial buyers for your deal, from what the firms
+                  publish themselves. Here is who is ruled out, what weighs most, and what the tool cannot know.
                 </p>
               </div>
               <dl className="grid grid-cols-3 gap-6 border-t border-white/25 pt-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
@@ -118,31 +156,61 @@ export default function MethodologyPage() {
           </aside>
 
           <div className="min-w-0 divide-y divide-[var(--border)]">
-            {/* 1. Process */}
-            <section aria-labelledby="process" className="scroll-mt-24 py-14 sm:py-16">
-              <SectionTitle id="process" eyebrow="The process" title="From deal to shortlist" />
-              <ol className="mt-10 grid gap-8 sm:grid-cols-2 xl:grid-cols-4">
-                {process.map((step, i) => (
-                  <li key={step.title} className="border-t-2 border-[var(--accent)] pt-5">
+            {/* 1. At a glance: the funnel of one real screening */}
+            <section aria-labelledby="glance" className="scroll-mt-24 py-14 sm:py-16">
+              <SectionTitle id="glance" eyebrow="At a glance" title="Filter, score, prioritise" />
+              <p className="mt-6 max-w-3xl text-lg leading-relaxed text-[var(--heading)]">
+                Filters decide who can do the deal. Points decide who fits best. Tiers tell you whom to call first.
+              </p>
+              <figure className="mt-10" data-testid="funnel">
+                <figcaption className="label-caps !text-[var(--muted)]">Example · {EXAMPLE_DEAL.label}</figcaption>
+                <ul className="mt-5 space-y-3">
+                  {funnel.map((row) => (
+                    <li key={row.label} className="grid grid-cols-[3.5rem_1fr] items-center gap-4 sm:grid-cols-[3.5rem_minmax(0,1fr)_16rem]">
+                      <span className="text-right text-2xl font-light tabular-nums text-[var(--heading)]">{row.value}</span>
+                      <span className="h-3 bg-[var(--surface-2)]">
+                        <span className={`block h-full ${row.tone}`} style={{ width: `${(row.value / EXAMPLE_DEAL.screened) * 100}%` }} />
+                      </span>
+                      <span className="col-start-2 text-sm text-[var(--muted)] sm:col-start-3">{row.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              </figure>
+            </section>
+
+            {/* 2. Who is ruled out */}
+            <section aria-labelledby="filters" className="scroll-mt-24 py-14 sm:py-16">
+              <SectionTitle id="filters" eyebrow="Eligibility" title="Who is ruled out" />
+              <p className="mt-6 max-w-3xl leading-relaxed text-[var(--muted)]">
+                Three questions, no points. One &ldquo;no&rdquo; rules the fund out, and the ranking says which one.
+              </p>
+              <ol className="mt-10 grid gap-6 md:grid-cols-3">
+                {GATES.map((g, i) => (
+                  <li key={g.title} className="border-t-2 border-[var(--accent)] pt-5">
                     <p className="text-sm font-medium tracking-[0.18em] text-[var(--accent)]">{String(i + 1).padStart(2, "0")}</p>
-                    <h3 className="mt-2 text-xl font-medium tracking-wide text-[var(--heading)]">{step.title}</h3>
-                    <p className="mt-3 leading-relaxed text-[var(--muted)]">{step.text}</p>
+                    <h3 className="mt-2 text-xl font-medium text-[var(--heading)]">{g.title}</h3>
+                    <p className="mt-3 leading-relaxed text-[var(--muted)]">{g.text}</p>
                   </li>
                 ))}
               </ol>
+              <div className="mt-10 grid gap-4 md:grid-cols-2">
+                <p className="bg-[var(--surface-2)] p-5 text-sm leading-relaxed text-[var(--heading)]">
+                  <span className="font-medium">A gap never rules a fund out.</span> If a fund does not publish its
+                  ticket or its deal types, it stays in, and its confidence level shows the gap.
+                </p>
+                <p className="bg-[var(--surface-2)] p-5 text-sm leading-relaxed text-[var(--heading)]">
+                  <span className="font-medium">{DATABASE.setAside} strategies are set aside</span> after a manual
+                  review, before any screening: of the {DATABASE.strategies} in the base, {DATABASE.strategies - DATABASE.setAside} are screened.
+                </p>
+              </div>
             </section>
 
-            {/* 2. Score */}
-            <section aria-labelledby="score" className="scroll-mt-24 py-14 sm:py-16">
-              <SectionTitle id="score" eyebrow="The score" title="100 points, five criteria" />
-              <p className="mt-6 max-w-3xl text-lg leading-relaxed text-[var(--heading)]">
-                Filters decide who is eligible. Points decide who fits best.
+            {/* 3. What weighs most */}
+            <section aria-labelledby="weights" className="scroll-mt-24 py-14 sm:py-16">
+              <SectionTitle id="weights" eyebrow="The score" title="What weighs most" />
+              <p className="mt-6 max-w-3xl leading-relaxed text-[var(--muted)]">
+                Eligible funds earn up to 100 points. The weights answer three questions, in this order.
               </p>
-              <p className="mt-3 max-w-3xl leading-relaxed text-[var(--muted)]">
-                A fund must pass the {FILTERS.length} filters ({FILTERS.join(", ").toLowerCase()}). It then earns
-                points on five criteria, weighted by how much they matter to a buyer&apos;s fit.
-              </p>
-
               <div className="mt-10" role="img" aria-label={`Score weights: ${SCORED_CRITERIA.map((c) => `${c.label} ${c.weight}`).join(", ")} points`}>
                 <div className="flex h-14 w-full overflow-hidden">
                   {SCORED_CRITERIA.map((c, i) => (
@@ -152,66 +220,117 @@ export default function MethodologyPage() {
                   ))}
                 </div>
               </div>
-              <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
-                {SCORED_CRITERIA.map((c, i) => (
-                  <li key={c.label}>
-                    <div className="flex items-center gap-2">
-                      <span aria-hidden="true" className={`h-3 w-3 ${SEGMENT_SHADES[i]}`} />
-                      <h3 className="font-medium text-[var(--heading)]">{c.label}</h3>
-                      <span className="ml-auto text-sm text-[var(--muted)] lg:ml-0">{c.weight} pts</span>
-                    </div>
-                    <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">{c.rule}</p>
+              <ul className="mt-8 grid gap-8 md:grid-cols-3">
+                {WEIGHT_GROUPS.map((g) => (
+                  <li key={g.question}>
+                    <p className="text-3xl font-light text-[var(--heading)]">
+                      {groupWeight(g)} <span className="text-base text-[var(--muted)]">pts</span>
+                    </p>
+                    <h3 className="mt-2 font-medium text-[var(--heading)]">{g.question}</h3>
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--muted)]">
+                      {g.criteria.map((i) => (
+                        <span key={i} className="inline-flex items-center gap-1.5">
+                          <span aria-hidden="true" className={`h-2.5 w-2.5 ${SEGMENT_SHADES[i]}`} />
+                          {SCORED_CRITERIA[i].label} {SCORED_CRITERIA[i].weight}
+                        </span>
+                      ))}
+                    </p>
+                    <p className="mt-1 text-sm text-[var(--muted)]">{g.note}</p>
                   </li>
                 ))}
               </ul>
+              <p className="mt-10 border-l-2 border-[var(--accent)] pl-5 leading-relaxed text-[var(--heading)]">
+                <span className="font-medium">Bonus · proven experience, up to +{NAF_BONUS.cap}.</span>{" "}
+                <span className="text-[var(--muted)]">
+                  When you confirm the target&apos;s activity code (NAF), funds that hold companies with the same activity
+                  earn extra points. The score stays capped at 100.
+                </span>
+              </p>
             </section>
 
-            {/* 3. Confidence */}
-            <section aria-labelledby="confidence" className="scroll-mt-24 py-14 sm:py-16">
-              <SectionTitle id="confidence" eyebrow="Missing data" title="Never penalised, never hidden" />
-              <div className="mt-10 grid gap-8 lg:grid-cols-2">
-                <div className="bg-[var(--surface-2)] p-8">
-                  <p className="text-5xl font-light text-[var(--heading)]">{MISSING_DATA_SHARE * 100}%</p>
-                  <h3 className="mt-3 text-xl font-medium text-[var(--heading)]">A neutral rule</h3>
-                  <p className="mt-3 leading-relaxed text-[var(--muted)]">
-                    When a fund does not publish the data for a criterion, it gets half of that criterion&apos;s
-                    points: neither a penalty nor a reward. A fund is never ruled out for a gap in its data.
+            {/* 4. Reading a result */}
+            <section aria-labelledby="reading" className="scroll-mt-24 py-14 sm:py-16">
+              <SectionTitle id="reading" eyebrow="Reading a result" title="Score, tier, confidence" />
+              <div className="mt-10 grid gap-10 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] xl:items-start">
+                <figure data-testid="example-fund" className="border border-[var(--border-strong)] p-6 shadow-sm">
+                  <figcaption className="label-caps !text-[var(--muted)]">A row of the example ranking</figcaption>
+                  <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-lg font-medium text-[var(--heading)]">{EXAMPLE_FUND.firm}</p>
+                      <p className="text-sm text-[var(--muted)]">{EXAMPLE_FUND.strategy}</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-xs text-white">1</span>
+                      <span className="text-4xl font-light tabular-nums text-[var(--heading)]">{EXAMPLE_FUND.score}</span>
+                      <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-xs text-white">2</span>
+                      <span className={`rounded-sm px-2 py-1 text-xs font-bold tracking-wide ${TIER_TONE[1]}`}>T1</span>
+                    </div>
+                  </div>
+                  <div className="mt-5">
+                    <ScoreBreakdown criteria={[...EXAMPLE_FUND.criteria]} />
+                  </div>
+                  <p className="mt-3 flex items-center gap-3 border-t border-[var(--border)] pt-4 text-sm text-[var(--heading)]">
+                    <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-xs text-white">3</span>
+                    Confidence: <span className="font-medium">High</span>
+                    <span className="text-[var(--muted)]">· {EXAMPLE_FUND.known} of {CRITERIA_TOTAL} criteria published</span>
                   </p>
-                </div>
-                <div className="border border-[var(--border)] p-8">
-                  <p className="text-5xl font-light text-[var(--heading)]">x / {CRITERIA_TOTAL}</p>
-                  <h3 className="mt-3 text-xl font-medium text-[var(--heading)]">A visible confidence level</h3>
-                  <p className="mt-3 leading-relaxed text-[var(--muted)]">
-                    Each fund shows how many of its {CRITERIA_TOTAL} criteria rest on published data.
-                  </p>
-                  <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-[var(--border)] pt-5">
-                    {CONFIDENCE_LEVELS.map((c) => (
-                      <div key={c.level}>
-                        <dt className="font-medium text-[var(--heading)]">{c.level}</dt>
-                        <dd className="mt-1 text-sm text-[var(--muted)]">{c.missing}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
+                </figure>
+
+                <ol className="space-y-6">
+                  <Callout n={1} title="Score: the fit, out of 100">
+                    Open a fund to see each criterion with its reason and its source. Here, 40 + 25 + 15 + 10 + 0: the
+                    fund states no transmission speciality.
+                  </Callout>
+                  <Callout n={2} title="Tier: what to do with it">
+                    <ul className="mt-2 space-y-1.5">
+                      {tiers.map((t) => (
+                        <li key={t.tier} className="flex items-center gap-2">
+                          <span className={`rounded-sm px-1.5 py-0.5 text-[10px] font-bold ${TIER_TONE[t.tier]}`}>T{t.tier}</span>
+                          <span className="w-14 tabular-nums">{t.range}</span>
+                          <span className="text-[var(--heading)]">{action(t.tier)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Callout>
+                  <Callout n={3} title="Confidence: how much rests on published data">
+                    Out of {CRITERIA_TOTAL} criteria. A criterion the fund does not publish earns {MISSING_DATA_SHARE * 100}% of
+                    its points: neither a penalty nor a reward, but worth checking before the call.
+                  </Callout>
+                </ol>
+              </div>
+
+              <div className="mt-12 bg-[var(--accent)] p-8 text-white">
+                <p className="label-caps !text-white/70">Reading rule</p>
+                <p className="mt-3 text-2xl font-light !text-white">Close scores are equivalent.</p>
+                <p className="mt-3 max-w-3xl leading-relaxed text-white/85">
+                  In this example, {EXAMPLE_DEAL.tie.firms} firms share a score of {EXAMPLE_DEAL.tie.score}. Within a tier,
+                  compare the reasons and the confidence, not a few points of difference: the order between close funds
+                  is not a recommendation.
+                </p>
               </div>
             </section>
 
-            {/* 4. Tiers */}
-            <section aria-labelledby="tiers" className="scroll-mt-24 py-14 sm:py-16">
-              <SectionTitle id="tiers" eyebrow="Prioritisation" title="Three tiers, one action each" />
-              <ul className="mt-10 grid gap-6 md:grid-cols-3">
-                {tiers.map((t) => (
-                  <li key={t.tier} className={`p-8 ${t.tier === 1 ? "bg-[var(--accent)] text-white" : "border border-[var(--border-strong)]"}`}>
-                    <p className={`label-caps ${t.tier === 1 ? "!text-white/75" : ""}`}>Tier {t.tier}</p>
-                    <p className={`mt-4 text-4xl font-light ${t.tier === 1 ? "text-white" : "text-[var(--heading)]"}`}>{t.range}</p>
-                    <h3 className={`mt-4 text-xl font-medium ${t.tier === 1 ? "!text-white" : "text-[var(--heading)]"}`}>{action(t.tier)}</h3>
-                    <p className={`mt-2 leading-relaxed ${t.tier === 1 ? "text-white/85" : "text-[var(--muted)]"}`}>{t.text}</p>
+            {/* 5. What it cannot know */}
+            <section aria-labelledby="limits" className="scroll-mt-24 py-14 sm:py-16">
+              <SectionTitle id="limits" eyebrow="Honest limits" title="What the tool cannot know" />
+              <p className="mt-6 max-w-3xl text-lg leading-relaxed text-[var(--heading)]">
+                A first longlist, based on published criteria and collected portfolios. Not taken into account:
+              </p>
+              <ul className="mt-8 grid gap-6 md:grid-cols-3">
+                {NOT_COUNTED.map((n) => (
+                  <li key={n.title} className="border border-dashed border-[var(--border-strong)] p-6">
+                    <h3 className="font-medium text-[var(--heading)]">{n.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">{n.text}</p>
                   </li>
                 ))}
               </ul>
+              <p className="mt-8 max-w-3xl text-sm leading-relaxed text-[var(--muted)]">
+                Financial buyers only: strategic buyers are out of scope. Data collected and checked by hand in November
+                2026, not refreshed automatically.
+              </p>
             </section>
 
-            {/* 5. Sources */}
+            {/* 6. Sources */}
             <section aria-labelledby="sources" className="scroll-mt-24 py-14 sm:py-16">
               <SectionTitle id="sources" eyebrow="Traceability" title="Sources your client can check" />
               <div className="mt-10 grid gap-10 md:grid-cols-3">
@@ -230,53 +349,57 @@ export default function MethodologyPage() {
                 <div>
                   <h3 className="font-medium text-[var(--heading)]">How it is recorded</h3>
                   <p className="mt-2 leading-relaxed text-[var(--muted)]">
-                    Each row keeps its source link and collection date (November 2026). AI-written descriptions
-                    are labelled as such.
+                    Each row keeps its source link and collection date. AI-written descriptions are labelled as such.
                   </p>
                 </div>
               </div>
             </section>
 
-            {/* 6. Why Friedland */}
-            <section aria-labelledby="why" className="scroll-mt-24 py-14 sm:py-16">
-              <SectionTitle id="why" eyebrow="Why Friedland" title="A longlist you can defend" />
-              {/* Phone: one block per topic, so the Friedland column is never cut off. */}
-              <dl className="mt-10 divide-y divide-[var(--border)] border-y border-[var(--border)] sm:hidden">
-                {comparison.map((row) => (
-                  <div key={row.topic} className="py-4">
-                    <dt className="font-medium text-[var(--heading)]">{row.topic}</dt>
-                    <dd className="mt-2 text-sm text-[var(--muted)]"><span className="label-caps !text-[var(--muted)]">Manual</span> · {row.manual}</dd>
-                    <dd className="mt-1 text-sm text-[var(--heading)]"><span className="label-caps">Friedland</span> · {row.friedland}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="mt-10 hidden sm:block">
-                <table className="w-full border-collapse text-left">
-                  <thead>
-                    <tr className="border-b-2 border-[var(--heading)]">
-                      <th scope="col" className="w-1/5 py-3 pr-4"><span className="sr-only">Topic</span></th>
-                      <th scope="col" className="label-caps py-3 pr-4 !text-[var(--muted)]">Manual longlist</th>
-                      <th scope="col" className="label-caps py-3">Friedland</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {comparison.map((row) => (
-                      <tr key={row.topic} className="border-b border-[var(--border)]">
-                        <th scope="row" className="py-4 pr-4 font-medium text-[var(--heading)]">{row.topic}</th>
-                        <td className="py-4 pr-4 text-[var(--muted)]">{row.manual}</td>
-                        <td className="py-4 text-[var(--heading)]">{row.friedland}</td>
-                      </tr>
+            {/* 7. Detailed rules, folded: for those who want the exact points */}
+            <section aria-labelledby="details" className="scroll-mt-24 py-14 sm:py-16">
+              <SectionTitle id="details" eyebrow="For the detail" title="Detailed rules" />
+              <p className="mt-6 max-w-3xl leading-relaxed text-[var(--muted)]">
+                The exact rules behind each point, for a client or a colleague who asks.
+              </p>
+              <div className="mt-8 border-t border-[var(--border)]">
+                <Detail title="Points per criterion">
+                  <ul className="space-y-2">
+                    {SCORED_CRITERIA.map((c) => (
+                      <li key={c.label}>
+                        <span className="font-medium text-[var(--heading)]">{c.label} · {c.weight} pts.</span> {c.rule}
+                      </li>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="mt-12 border-l-2 border-[var(--accent)] pl-6">
-                <h3 className="font-medium text-[var(--heading)]">Scope and limits</h3>
-                <ul className="mt-3 space-y-1 text-[var(--muted)]">
-                  <li>French private equity firms and financial buyers only; strategic buyers are out of scope.</li>
-                  <li>Data collected and checked by hand, not refreshed automatically.</li>
-                  <li>Weights and thresholds are set by the team and reviewed as the database grows.</li>
-                </ul>
+                  </ul>
+                </Detail>
+                <Detail title="Missing data and confidence level">
+                  <p>
+                    A criterion whose data is not published earns {MISSING_DATA_SHARE * 100}% of its points. The confidence
+                    level counts the {CRITERIA_TOTAL} criteria (4 filters and 5 scored) whose data is published:
+                  </p>
+                  <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
+                    {CONFIDENCE_LEVELS.map((c) => (
+                      <li key={c.level}><span className="font-medium text-[var(--heading)]">{c.level}</span> · {c.missing}</li>
+                    ))}
+                  </ul>
+                </Detail>
+                <Detail title="Equal scores">
+                  <p>Funds with the same score are ordered by:</p>
+                  <ol className="mt-2 list-decimal space-y-1 pl-5">
+                    {TIE_BREAKS.map((t) => <li key={t}>{t}</li>)}
+                  </ol>
+                  <p className="mt-2">Each firm appears once, with its best strategy.</p>
+                </Detail>
+                <Detail title={`Proven experience bonus (up to +${NAF_BONUS.cap})`}>
+                  <p>
+                    Each holding of the fund compares its NAF code with the target&apos;s, at the closest level. Points add up
+                    to {NAF_BONUS.cap}; holding-company codes are ignored.
+                  </p>
+                  <ul className="mt-2 space-y-1">
+                    {NAF_BONUS.levels.map((l) => (
+                      <li key={l.level}><span className="font-medium text-[var(--heading)]">+{l.points}</span> · {l.level}</li>
+                    ))}
+                  </ul>
+                </Detail>
               </div>
             </section>
           </div>

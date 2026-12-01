@@ -202,8 +202,8 @@ test("the navigation links Screening, Methodology and About", async ({ page }) =
   await expect(nav.getByRole("link", { name: "Screening" })).toHaveAttribute("aria-current", "page");
   await nav.getByRole("link", { name: "Methodology" }).click();
   await expect(page).toHaveURL(/\/methodology$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("A transparent score");
-  await expect(page.getByRole("heading", { name: "100 points, five criteria" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("How to read");
+  await expect(page.getByRole("heading", { name: "What weighs most" })).toBeVisible();
   await nav.getByRole("link", { name: "About" }).click();
   await expect(page).toHaveURL(/\/about$/);
   await expect(page.getByRole("heading", { name: "The founding team" })).toBeVisible();

@@ -1,22 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { RankingResults } from "@/components/RankingResults";
+import { ResultsSkeleton } from "@/components/ResultsSkeleton";
 import { ScreeningForm } from "@/components/ScreeningForm";
+import type { Positions } from "@/lib/flip";
 import {
+  DEFAULT_VIEW,
   EMPTY_FORM,
   type FieldErrors,
   type FormValues,
   interpretScore,
   type ScoreResponse,
   validateForm,
+  type ViewOptions,
 } from "@/lib/score";
+
+type Ranking = { data: ScoreResponse; website: string; sector: string; run: number };
 
 type State =
   | { kind: "idle" }
-  | { kind: "loading" }
-  | { kind: "ok"; data: ScoreResponse; website: string; sector: string }
+  // previous: the last ranking, kept on screen (dimmed) while the new one is computed.
+  | { kind: "loading"; previous: Ranking | null }
+  | ({ kind: "ok" } & Ranking)
   | { kind: "error"; message: string };
 
 // Champs de l'API -> champs du formulaire, pour afficher une erreur du serveur sous le bon champ.
@@ -34,6 +41,22 @@ export function ScreeningApp() {
   const [values, setValues] = useState<FormValues>(EMPTY_FORM);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [state, setState] = useState<State>({ kind: "idle" });
+  // Row positions of the last table shown, so a new ranking slides from the previous one.
+  const flipMemory = useRef<Positions>(new Map());
+  const runs = useRef(0);
+  // The banker's display options survive a new ranking: only what changed in the deal moves.
+  const [view, setView] = useState<ViewOptions>(DEFAULT_VIEW);
+  // Skeleton only when the first ranking takes more than 150 ms: a faster answer shows no flash.
+  const [slow, setSlow] = useState(false);
+  const loading = state.kind === "loading";
+  useEffect(() => {
+    if (!loading) return;
+    const timer = window.setTimeout(() => setSlow(true), 150);
+    return () => {
+      window.clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [loading]);
 
   // Une erreur disparaît dès que l'utilisateur modifie le champ concerné.
   const change = (next: FormValues) => {
@@ -53,7 +76,7 @@ export function ScreeningApp() {
       return;
     }
     setErrors({});
-    setState({ kind: "loading" });
+    setState({ kind: "loading", previous: state.kind === "ok" ? state : state.kind === "loading" ? state.previous : null });
     const website = values.website.trim();
     try {
       const res = await fetch("/api/score", {
@@ -65,7 +88,8 @@ export function ScreeningApp() {
       const body: unknown = await res.json().catch(() => null);
       const result = interpretScore(res.status, body);
       if (result.kind === "ok") {
-        setState({ kind: "ok", data: result.data, website, sector: checked.request.sector });
+        runs.current += 1;
+        setState({ kind: "ok", data: result.data, website, sector: checked.request.sector, run: runs.current });
         return;
       }
       const fieldErrors: FieldErrors = {};
@@ -80,6 +104,8 @@ export function ScreeningApp() {
       setState({ kind: "error", message: result.kind === "error" ? result.message : "" });
     }
   };
+
+  const ranking = state.kind === "ok" ? state : state.kind === "loading" ? state.previous : null;
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
@@ -99,17 +125,25 @@ export function ScreeningApp() {
             </ol>
           </div>
         )}
-        {state.kind === "loading" && (
-          <p role="status" className="border border-[var(--border)] p-6 text-sm text-[var(--muted)]">
-            Ranking the funds…
-          </p>
+        {state.kind === "loading" && !ranking && (
+          <>
+            <p role="status" className="sr-only">Ranking the funds…</p>
+            {slow && <ResultsSkeleton />}
+          </>
         )}
         {state.kind === "error" && (
           <p role="alert" data-testid="score-error" className=" border-l-4 border-[var(--error)] bg-[var(--surface)] px-3 py-2 text-sm">
             <span className="font-semibold text-[var(--error)]">Error</span>: {state.message}
           </p>
         )}
-        {state.kind === "ok" && <RankingResults data={state.data} website={state.website} sector={state.sector} />}
+        {ranking && (
+          // During a new run the previous ranking stays in place, dimmed and inert, until the new one
+          // replaces it; the rows then slide from their old rank to the new one.
+          <div aria-busy={loading} inert={loading} className={`transition-opacity duration-150 ${loading ? "opacity-50" : ""}`}>
+            {loading && <p role="status" className="sr-only">Ranking the funds…</p>}
+            <RankingResults key={ranking.run} data={ranking.data} website={ranking.website} sector={ranking.sector} flipMemory={flipMemory} view={view} onViewChange={setView} />
+          </div>
+        )}
       </div>
     </div>
   );

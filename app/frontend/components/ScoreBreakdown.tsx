@@ -38,7 +38,7 @@ export function ScoreBreakdown({ criteria }: { criteria: Criterion[] }) {
             style={{ flexGrow: s.max, flexBasis: 0 }}
             title={`${s.label}${s.bonus ? " (bonus)" : ""}: ${s.points} / ${s.max}`}
           >
-            <div className={`h-full ${s.estimated ? ESTIMATED : WON}`} style={{ width: `${s.fillPct}%` }} />
+            <div className={`bar-grow h-full ${s.estimated ? ESTIMATED : WON}`} style={{ width: `${s.fillPct}%` }} />
           </div>
         ))}
       </div>

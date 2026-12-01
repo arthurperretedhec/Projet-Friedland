@@ -35,7 +35,7 @@ export function ScoreHistogram({ companies }: { companies: RankedCompany[] }) {
               <div className="grid grid-cols-[4.5rem_1fr] items-center gap-3 text-xs" data-testid="histogram-band">
                 <span className="tabular-nums text-[var(--muted)]">{b.label}</span>
                 <span className="flex items-center gap-2">
-                  {b.count > 0 && <span className={`h-3.5 ${BAR[b.tier]}`} style={{ width: `${(b.count / max) * 85}%` }} />}
+                  {b.count > 0 && <span className={`bar-grow h-3.5 ${BAR[b.tier]}`} style={{ width: `${(b.count / max) * 85}%` }} />}
                   <span className="tabular-nums font-medium text-[var(--heading)]">{b.count}</span>
                 </span>
               </div>

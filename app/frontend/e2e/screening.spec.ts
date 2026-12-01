@@ -82,6 +82,8 @@ test("food deal: DEMEA banner shows its food holdings with descriptions", async 
   // Site DEMEA (participations 2026) et sites des sociétés (descriptions), résumés par l'IA.
   await expect(banner.getByTestId("banner-sector")).toContainText("Polaris (2026) - Producer of omega-3 oils");
   await expect(banner.getByTestId("banner-sector")).toContainText("L2PI (2026)");
+  // Measure once the panel has finished sliding in (two reads during the slide would not line up).
+  await page.getByTestId("fund-drawer").evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   // Each banner column sits under its header box (shared grid), and the logo stays inside its column.
   const headBoxes = await banner.getByTestId("banner-grid").locator(":scope > div").evaluateAll((els) =>
     els.slice(0, 6).map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; }),

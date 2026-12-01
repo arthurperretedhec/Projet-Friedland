@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { BannerPreview } from "@/components/BannerPreview";
 import { ScoreBreakdown } from "@/components/ScoreBreakdown";
@@ -21,26 +21,49 @@ function externalUrl(url: string): string {
   return /^https?:\/\//i.test(url) ? url : `https://${url}`;
 }
 
+// Exit slide (globals.css .drawer-exit): the parent removes the panel once it has slid out.
+const EXIT_MS = 180;
+
 /** Panneau latéral d'un fonds : sélection, aperçu du bandeau, détail du score et sources. */
 export function FundDrawer({ row, sector, company, excluded, choice, onToggle, onClose }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
   useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  // Closing: the panel slides out while clicks already reach the page behind (no pointer events).
+  const [closing, setClosing] = useState(false);
+  const requestClose = useCallback(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) onCloseRef.current();
+    else setClosing(true);
+  }, []);
+  useEffect(() => {
+    if (!closing) return;
+    const timer = window.setTimeout(() => onCloseRef.current(), EXIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [closing]);
+  useEffect(() => {
+    // Focus goes to "Close" on open and back to what opened the panel on close (keyboard users).
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && requestClose();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      opener?.focus({ preventScroll: true });
+    };
+  }, [requestClose]);
   const p = row.profile;
 
   return (
     <>
-      <div className="fixed inset-0 z-30 bg-[#072535]/40" onClick={onClose} aria-hidden="true" />
+      <div className={`fixed inset-0 z-30 bg-[#072535]/40 ${closing ? "veil-exit pointer-events-none" : "veil-enter"}`} onClick={requestClose} aria-hidden="true" />
       <aside
         role="dialog"
         aria-modal="true"
         aria-labelledby="drawer-title"
         data-testid="fund-drawer"
-        className="scroll-thin fade-up fixed inset-y-0 right-0 z-40 flex w-full max-w-[900px] flex-col overflow-y-auto border-l border-[var(--border-strong)] bg-[var(--surface)]"
+        className={`scroll-thin fixed inset-y-0 right-0 z-40 flex w-full max-w-[900px] flex-col overflow-y-auto overscroll-contain border-l border-[var(--border-strong)] bg-[var(--surface)] ${closing ? "drawer-exit pointer-events-none" : "drawer-enter"}`}
       >
         <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-2)] px-6 py-5">
           <div>
@@ -50,7 +73,7 @@ export function FundDrawer({ row, sector, company, excluded, choice, onToggle, o
             </h2>
             <p className="text-sm text-[var(--muted)]">{row.strategyName}</p>
           </div>
-          <button ref={closeRef} type="button" onClick={onClose} className="link-cta">
+          <button ref={closeRef} type="button" onClick={requestClose} className="link-cta">
             Close
           </button>
         </header>

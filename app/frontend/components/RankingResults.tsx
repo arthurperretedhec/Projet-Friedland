@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { type RefObject, useRef, useState } from "react";
 
 import { FundDrawer } from "@/components/FundDrawer";
+import { PulseNumber } from "@/components/PulseNumber";
 import { ScoreHistogram } from "@/components/ScoreHistogram";
+import { useFlipRows } from "@/components/useFlipRows";
+import type { Positions } from "@/lib/flip";
 import { downloadPpt } from "@/lib/pptDownload";
 import {
   CONFIDENCE_LABELS,
@@ -59,7 +62,7 @@ function ScoreBar({ score }: { score: number }) {
     <div className="flex items-center gap-2">
       <span className="w-9 text-right font-semibold tabular-nums">{score.toLocaleString("en-GB")}</span>
       <div className="hidden h-1 w-14 rounded bg-[var(--border)] sm:block" aria-hidden="true">
-        <div className={`h-1 rounded ${TIER_BAR[tierOf(score)]}`} style={{ width: `${Math.min(100, Math.max(0, score))}%` }} />
+        <div className={`bar-grow h-1 rounded ${TIER_BAR[tierOf(score)]}`} style={{ width: `${Math.min(100, Math.max(0, score))}%` }} />
       </div>
     </div>
   );
@@ -92,8 +95,21 @@ function download(filename: string, content: string) {
   URL.revokeObjectURL(url);
 }
 
-export function RankingResults({ data, website = "", sector }: { data: ScoreResponse; website?: string; sector: string }) {
-  const [view, setView] = useState<ViewOptions>(DEFAULT_VIEW);
+type Props = {
+  data: ScoreResponse;
+  website?: string;
+  sector: string;
+  /** Last row positions, kept by the parent so a new ranking slides from the previous one. */
+  flipMemory?: RefObject<Positions>;
+  /** Display options (tiers, search, Top N) held by the parent, so they survive a new ranking. */
+  view?: ViewOptions;
+  onViewChange?: (view: ViewOptions) => void;
+};
+
+export function RankingResults({ data, website = "", sector, flipMemory, view: heldView, onViewChange }: Props) {
+  const [localView, setLocalView] = useState<ViewOptions>(DEFAULT_VIEW);
+  const view = heldView ?? localView;
+  const setView = onViewChange ?? setLocalView;
   const [selection, setSelection] = useState<Selection>(() => initialSelection(data));
   const [open, setOpen] = useState<string | null>(null);
   const [pptState, setPptState] = useState<"idle" | "busy" | "error">("idle");
@@ -106,6 +122,10 @@ export function RankingResults({ data, website = "", sector }: { data: ScoreResp
   const set = (patch: Partial<ViewOptions>) => setView({ ...view, ...patch });
   const allShownIncluded = shown.length > 0 && shown.every((c) => selection[c.fund_id]?.included);
   const shownIds = new Set(shown.map((c) => c.fund_id));
+  // Rows slide to their new place when a filter or a new ranking changes the list.
+  const tbodyRef = useRef<HTMLTableSectionElement>(null);
+  const localMemory = useRef<Positions>(new Map());
+  useFlipRows(tbodyRef, shown.map((c) => c.fund_id).join(","), flipMemory ?? localMemory);
   const selectedOutsideView = chosen.filter((r) => r.origin === "ranked" && !shownIds.has(r.fundId)).length;
 
   const openCompany = data.companies.find((c) => c.fund_id === open);
@@ -155,7 +175,7 @@ export function RankingResults({ data, website = "", sector }: { data: ScoreResp
         className="on-dark sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4 bg-[var(--navy)] px-5 py-3 text-sm text-white"
       >
         <div aria-live="polite">
-          <span className="text-lg font-semibold tabular-nums">{chosen.length}</span> funds in shortlist
+          <PulseNumber value={chosen.length} className="inline-block text-lg font-semibold tabular-nums" /> funds in shortlist
           {added > 0 && <span className="text-white/75"> · {added} added manually</span>}
           {starred > 0 && <span className="text-white/90"> · ★ {starred} expressed interest</span>}
           {selectedOutsideView > 0 && (
@@ -312,12 +332,13 @@ export function RankingResults({ data, website = "", sector }: { data: ScoreResp
                   <th scope="col" className="hidden px-2 py-2 font-semibold lg:table-cell">Confidence</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody ref={tbodyRef}>
                 {shown.map((c) => {
                   const choice = selection[c.fund_id] ?? { included: false, starred: false };
                   return (
                     <tr
                       key={c.fund_id}
+                      data-flip-key={c.fund_id}
                       data-testid="ranking-row"
                       onClick={() => setOpen(c.fund_id)}
                       className={`cursor-pointer border-t border-[var(--border)] align-middle ${choice.included ? "bg-[var(--row-selected)]" : "bg-white hover:bg-[var(--row-hover)]"}`}
@@ -420,13 +441,15 @@ export function RankingResults({ data, website = "", sector }: { data: ScoreResp
 
       {openRow && (
         <FundDrawer
+          // One panel per fund: opening another fund during the exit slide starts a fresh panel.
+          key={openRow.fundId}
           row={openRow}
           sector={sector}
           company={openCompany}
           excluded={openExcluded}
           choice={selection[openRow.fundId] ?? { included: false, starred: false }}
           onToggle={(key) => setSelection(toggle(selection, openRow.fundId, key))}
-          onClose={() => setOpen(null)}
+          onClose={() => setOpen((current) => (current === openRow.fundId ? null : current))}
         />
       )}
     </section>

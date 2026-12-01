@@ -386,27 +386,40 @@ export const TIER_LABELS: Record<Tier, string> = {
   3: "Tier 3 · opportunistic",
 };
 
-export const CONFIDENCE_LABELS: Record<string, string> = { high: "High", medium: "Medium", low: "Low" };
+/** "Hide funds with 4+ to check": the threshold of the former "low confidence" level (4 missing data). */
+export const HIDE_CHECKS_FROM = 4;
 
-/** « €5–20m », « up to €20m », « from €5m » ou « not published ». */
-export function formatRange(min: number | null, max: number | null): string {
-  const n = (v: number) => v.toLocaleString("en-GB", { maximumFractionDigits: 1 });
+/** Shown in a table, banner or slide cell when the fund does not publish the figure (one marker everywhere). */
+export const EMPTY_CELL = "–";
+
+/**
+ * The one amount-range format of the app (table, fund panel, banner, PowerPoint, CSV):
+ * « €5–20m », « from €5m », « up to €20m », or null when neither bound is published.
+ */
+export function eurRange(min: number | null, max: number | null): string | null {
+  const n = (v: number) => v.toLocaleString("en-GB", { maximumFractionDigits: 4 });
   if (min !== null && max !== null) return `€${n(min)}–${n(max)}m`;
   if (max !== null) return `up to €${n(max)}m`;
   if (min !== null) return `from €${n(min)}m`;
-  return "not published";
+  return null;
+}
+
+/** eurRange in a sentence or a labelled field: « not published » when neither bound is known. */
+export function formatRange(min: number | null, max: number | null): string {
+  return eurRange(min, max) ?? "not published";
 }
 
 export type ViewOptions = {
   search: string;
   minTier: Tier; // 3 = tous, 2 = tiers 1 et 2, 1 = tier 1 seul
-  hideLowConfidence: boolean;
+  /** Hide funds with HIDE_CHECKS_FROM or more points to check (the "low confidence" ones). */
+  hideManyChecks: boolean;
   limit: number | null; // null = tous
   perTierLimit: number | null; // null = all funds within each tier
   selectedTier: Tier | null; // null = show every tier; selecting a tier filters rows only
 };
 
-export const DEFAULT_VIEW: ViewOptions = { search: "", minTier: 3, hideLowConfidence: false, limit: null, perTierLimit: 10, selectedTier: null };
+export const DEFAULT_VIEW: ViewOptions = { search: "", minTier: 3, hideManyChecks: false, limit: null, perTierLimit: 10, selectedTier: null };
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
@@ -420,7 +433,7 @@ export function filterCompanies(
     (c) =>
       tierOf(c.score) <= view.minTier &&
       (view.selectedTier === null || tierOf(c.score) === view.selectedTier) &&
-      !(view.hideLowConfidence && c.confidence.level === "low") &&
+      !(view.hideManyChecks && c.warnings.length >= HIDE_CHECKS_FROM) &&
       (query === "" || fold(`${c.management_company ?? ""} ${c.best_strategy_name ?? ""}`).includes(query)),
   );
   // Cap each tier independently: a 23-fund Tier 2 no longer crowds out Tier 3.

@@ -27,7 +27,7 @@ function row(id: string, score: number | null, rank: number | null = null): Bann
     origin: score === null ? "added" : "ranked",
     rank,
     score,
-    confidence: null,
+    toCheck: [],
     starred: false,
     profile: profile(),
   };
@@ -112,7 +112,7 @@ describe("bannerContent", () => {
       }),
     };
     const c = bannerContent(r);
-    expect(c.ticket).toBe("€[10-100]m");
+    expect(c.ticket).toBe("€10–100m");
     expect(c.fundLabel).toBe("Abenex VI");
     expect(c.starred).toBe(true);
     expect(c.sector.map((i) => [i.name, i.year, i.text])).toEqual([

@@ -31,7 +31,7 @@ const row = (id: string, score: number | null, starred = false): BannerRow => ({
   origin: score === null ? "added" : "ranked",
   rank: null,
   score,
-  confidence: null,
+  toCheck: [],
   starred,
   profile: profile({ last_fund_name: `Vehicle ${id}` }),
 });
@@ -100,13 +100,13 @@ describe("buildDeck", () => {
   it("shows a dash in the amount, vintage and ticket cells when the data is missing", async () => {
     const bare = { ...row("a", 90), profile: profile() };
     const { texts } = await slidesText([bare], { a: null });
-    expect(texts[0].filter((t) => t === "-")).toHaveLength(3);
+    expect(texts[0].filter((t) => t === "–")).toHaveLength(3);
     // Known values are shown as they are, with no dash.
     const full = { ...row("b", 90), profile: profile({ last_fund_name: "Abenex VI", ticket: { label: "", min_eur_m: 10, max_eur_m: 100, source_type: "base", source_url: "", to_confirm: false } }) };
     const known = await slidesText([full], { b: null });
     expect(known.texts[0]).toContain("Abenex VI");
-    expect(known.texts[0]).toContain("€[10-100]m");
-    expect(known.texts[0].filter((t) => t === "-")).toHaveLength(1); // vintage unknown
+    expect(known.texts[0]).toContain("€10–100m");
+    expect(known.texts[0].filter((t) => t === "–")).toHaveLength(1); // vintage unknown
   });
 
   it("fills Amount and Vintage from the last fund raised (fund_vehicles.csv)", async () => {
@@ -118,7 +118,7 @@ describe("buildDeck", () => {
     expect(texts[0]).not.toContain("Old name");
     expect(texts[0]).toContain("(first close)");
     expect(texts[0]).toContain("2022");
-    expect(texts[0].filter((t) => t === "-")).toHaveLength(1); // only the unknown ticket
+    expect(texts[0].filter((t) => t === "–")).toHaveLength(1); // only the unknown ticket
   });
 
   it("puts the two gradient lines of the reference on a slide master used by every slide", async () => {

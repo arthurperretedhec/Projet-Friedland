@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { NotPublished } from "@/components/NotPublished";
 import { PPT_COLORS } from "@/lib/exportBranding";
 import { type Investment, SECTOR_SHORT } from "@/lib/score";
 import { type BannerRow, fundAmount, fundTicket, fundVintage, investmentText } from "@/lib/selection";
@@ -116,14 +117,14 @@ export function BannerPreview({ row, sector }: { row: BannerRow; sector: string 
           </div>
           <div data-testid="banner-amount" className={CELL} style={{ color: TEXT }}>
             <span className="font-bold underline" style={{ color: INK }}>
-              {amount.amount ?? "n.d."}
+              {amount.amount ?? <NotPublished />}
             </span>
             {amount.name && <span className="block break-words">{amount.name}</span>}
             {amount.note && <span className="block italic">({amount.note})</span>}
           </div>
-          <div data-testid="banner-vintage" className={CELL} style={{ color: TEXT }}>{vintage ?? "n.d."}</div>
+          <div data-testid="banner-vintage" className={CELL} style={{ color: TEXT }}>{vintage ?? <NotPublished />}</div>
           <div data-testid="banner-ticket" className="min-w-0 px-1 text-center text-[11.5px] font-bold whitespace-nowrap" style={{ color: INK }}>
-            {ticket ?? "n.d."}
+            {ticket ?? <NotPublished />}
           </div>
         </div>
         <div className="slide-r col-span-2 grid min-h-[118px] grid-cols-subgrid items-center border py-2" style={{ borderColor: INK, background: PANEL }}>

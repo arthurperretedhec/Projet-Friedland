@@ -139,11 +139,11 @@ tickets come from `strategies.csv`, so the workbook does not change them; see SC
 | Id | Situation | Expected behaviour | Status |
 |---|---|---|---|
 | E1 | backend not running | list page shows "Could not load data. Is the backend running?" and a "Try again" button | open |
-| E2 | a value is not published | shown as "not published", never 0 or a guess | open |
+| E2 | a value is not published | shown as "–" with the accessible name "Not published" (tables, banner), never 0 or a guess | open |
 | E3 | a CSV file is missing or has a wrong header | backend refuses to start with a message naming the file and the column; `npm run verify` fails | open |
 | E5 | screening form sent empty, with text, 0, a value in euros instead of M€ or a ticket above the EV | nothing is sent; a French message appears under each wrong field and disappears when the field is edited | passing (`validateForm` tests, screening journey) |
 | E6 | backend not running when the banker asks for the ranking | "Le serveur ne répond pas…" with the command to start it | passing (`interpretScore` tests) |
-| E7 | a fund has no collected holdings, or a value of the banner is not in the base | the banner shows "n.d." or "Portefeuille pas encore collecté pour ce fonds", never an invented value; an AI-written description is labelled as such | passing (`selection.test.ts`, `test_portfolio_extended.py`) |
+| E7 | a fund has no collected holdings, or a value of the banner is not in the base | the banner shows "–" or "Portefeuille pas encore collecté pour ce fonds", never an invented value; an AI-written description is labelled as such | passing (`selection.test.ts`, `test_portfolio_extended.py`) |
 | E8 | target lookup by website when it is off, when the site has no SIREN, when the code is a holding, when the address is private | off: the button says how to switch it on; no SIREN: companies with a similar name, with a warning, or "enter the sector by hand"; holding code: warning and no suggested sector; private or local address: refused (422) | passing (`test_company_lookup.py`, `companyLookup.test.ts`, `e2e/company-lookup.spec.ts`) |
 | E4 | a strategy has no deals or no portfolio rows | the block shows "No deal recorded in the base" / "No portfolio company recorded" | open |
 

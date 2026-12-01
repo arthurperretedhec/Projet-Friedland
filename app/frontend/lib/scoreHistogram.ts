@@ -41,10 +41,14 @@ export function thresholdAfter(bands: HistogramBand[], i: number): string | null
 
 const firms = (n: number) => `${n} firm${n === 1 ? "" : "s"}`;
 
-/** Phrase sous le titre, ex. « 8 of 60 firms reach Tier 1 » (Tier 1 compté avec tierOf, comme la liste). */
-export function histogramSummary(scores: number[]): string {
+/**
+ * Phrase sous le titre, ex. « 8 of 60 firms reach Tier 1 · 41 ruled out by the filters » (Tier 1 compté avec
+ * tierOf, comme la liste). C'est le seul résumé chiffré du classement : il remplace les anciennes tuiles.
+ */
+export function histogramSummary(scores: number[], ruledOut?: number): string {
   const tier1 = scores.filter((s) => tierOf(s) === 1).length;
-  return `${tier1} of ${firms(scores.length)} ${tier1 === 1 ? "reaches" : "reach"} Tier 1`;
+  const ranked = `${tier1} of ${firms(scores.length)} ${tier1 === 1 ? "reaches" : "reach"} Tier 1`;
+  return ruledOut === undefined ? ranked : `${ranked} · ${ruledOut} ruled out by the filters`;
 }
 
 /** Texte lu par un lecteur d'écran à la place des barres. */

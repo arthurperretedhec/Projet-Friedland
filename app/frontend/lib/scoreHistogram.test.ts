@@ -68,6 +68,7 @@ describe("thresholds and texts", () => {
     expect(histogramSummary(FB_60_25)).toBe("8 of 60 firms reach Tier 1");
     expect(histogramSummary(FB_200_80)).toBe("3 of 46 firms reach Tier 1");
     expect(histogramSummary([85, 40])).toBe("1 of 2 firms reaches Tier 1");
+    expect(histogramSummary([85, 40], 41)).toBe("1 of 2 firms reaches Tier 1 · 41 ruled out by the filters");
   });
 
   it("reads the whole chart as one sentence for screen readers", () => {

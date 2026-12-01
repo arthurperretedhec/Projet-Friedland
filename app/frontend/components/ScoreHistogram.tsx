@@ -13,7 +13,7 @@ const BAR: Record<Tier, string> = {
  * calculé sur tout le classement renvoyé par POST /api/score (même total que « Compatible companies »),
  * pas sur les lignes filtrées à l'écran. Les seuils viennent de TIER_THRESHOLDS (lib/score.ts).
  */
-export function ScoreHistogram({ companies }: { companies: RankedCompany[] }) {
+export function ScoreHistogram({ companies, ruledOut }: { companies: RankedCompany[]; ruledOut?: number }) {
   const scores = companies.map((c) => c.score);
   if (scores.length === 0) return null;
   const bands = scoreHistogram(scores);
@@ -25,7 +25,7 @@ export function ScoreHistogram({ companies }: { companies: RankedCompany[] }) {
         Score distribution
       </h3>
       <p className="mt-1 text-sm" data-testid="histogram-summary">
-        {histogramSummary(scores)}
+        {histogramSummary(scores, ruledOut)}
       </p>
       <div role="img" aria-label={histogramLabel(bands)} className="mt-3 flex flex-col gap-1.5">
         {bands.map((b, i) => {

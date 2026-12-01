@@ -114,12 +114,12 @@ describe("Top 10 selection by tier", () => {
 describe("ticketForSlide", () => {
   it.each([[0.15, "0.15"], [0.225, "0.225"], [1.5, "1.5"], [15, "15"], [0.1125, "0.1125"]])(
     "preserves significant decimals in %s M€",
-    (amount, expected) => expect(ticketForSlide(amount, null)).toBe(`€${expected}m+`),
+    (amount, expected) => expect(ticketForSlide(amount, null)).toBe(`from €${expected}m`),
   );
 
-  it("uses the slide format", () => {
-    expect(ticketForSlide(10, 100)).toBe("€[10-100]m");
-    expect(ticketForSlide(2.5, null)).toBe("€2.5m+");
+  it("uses the one range format of the app (en dash, from, up to)", () => {
+    expect(ticketForSlide(10, 100)).toBe("€10–100m");
+    expect(ticketForSlide(2.5, null)).toBe("from €2.5m");
     expect(ticketForSlide(null, 20)).toBe("up to €20m");
     expect(ticketForSlide(null, null)).toBeNull();
   });
@@ -157,8 +157,14 @@ describe("selectionCsv", () => {
     const s = toggle(initialSelection(data), "fund-x", "starred");
     const lines = selectionCsv(selectedRows(data, s)).split("\r\n");
     expect(lines[0].startsWith("﻿Fund;Strategy;Origin;Interest expressed")).toBe(true);
-    expect(lines[1]).toBe("Fund a;Strategy a;Ranking;;1;90;High;;;;;;;");
+    expect(lines[0]).toContain(";Score /100;To check;Last fund;");
+    expect(lines[1]).toBe("Fund a;Strategy a;Ranking;;1;90;;;;;;;;");
     expect(lines[2]).toBe("Excluded Partners;X Fund;Added manually;Yes;;;;;;;;;;");
+  });
+
+  it("exports the points to check, the one confidence signal, joined in one cell", () => {
+    const row = { ...selectedRows(data, initialSelection(data))[0], toCheck: ["Stake sought: missing data", "Ticket size: third-party source"] };
+    expect(selectionCsv([row]).split("\r\n")[1]).toContain(";90;Stake sought: missing data | Ticket size: third-party source;");
   });
 
   it("exports the selected ticket with its source", () => {
@@ -166,16 +172,16 @@ describe("selectionCsv", () => {
     const row = { ...selectedRows(data, initialSelection(data))[0] };
     row.profile = profile({ ticket });
     const line = selectionCsv([row]).split("\r\n")[1];
-    expect(line).toContain(";€[0.15-50]m;Web research (third-party source, to confirm);");
+    expect(line).toContain(";€0.15–50m;Web research (third-party source, to confirm);");
     row.profile = profile({ ticket: { ...ticket, source_type: "internal", to_confirm: false } });
-    expect(selectionCsv([row])).toContain(";€[0.15-50]m;Internal intelligence;");
+    expect(selectionCsv([row])).toContain(";€0.15–50m;Internal intelligence;");
   });
 });
 
 describe("fundTicket", () => {
   it("uses the ticket selected by the API", () => {
     const ticket = { label: "X", min_eur_m: 5, max_eur_m: 20, source_type: "base", source_url: null, to_confirm: false };
-    expect(fundTicket(profile({ ticket, equity_ticket_min_eur_m: 1, equity_ticket_max_eur_m: 2 }))).toBe("€[5-20]m");
+    expect(fundTicket(profile({ ticket, equity_ticket_min_eur_m: 1, equity_ticket_max_eur_m: 2 }))).toBe("€5–20m");
     expect(fundTicket(profile({ equity_ticket_min_eur_m: 1, equity_ticket_max_eur_m: 2 }))).toBeNull();
   });
 

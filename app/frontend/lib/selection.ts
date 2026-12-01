@@ -3,7 +3,7 @@
 // marquer ceux qui ont exprimé un intérêt (étoile, comme sur les slides).
 
 import {
-  CONFIDENCE_LABELS,
+  eurRange,
   type ExcludedCompany,
   type FundProfile,
   type TicketInfo,
@@ -62,7 +62,8 @@ export type BannerRow = {
   origin: "ranked" | "added";
   rank: number | null;
   score: number | null;
-  confidence: string | null;
+  /** Points to check before contact (engine warnings): the one confidence signal; empty for an added fund. */
+  toCheck: string[];
   starred: boolean;
   profile: FundProfile;
 };
@@ -75,7 +76,7 @@ export function rowFromRanked(c: RankedCompany, starred = false): BannerRow {
     origin: "ranked",
     rank: c.rank,
     score: c.score,
-    confidence: CONFIDENCE_LABELS[c.confidence.level] ?? c.confidence.level,
+    toCheck: c.warnings,
     starred,
     profile: c.profile,
   };
@@ -89,7 +90,7 @@ export function rowFromExcluded(e: ExcludedCompany, starred = false): BannerRow 
     origin: "added",
     rank: null,
     score: null,
-    confidence: null,
+    toCheck: [],
     starred,
     profile: e.profile,
   };
@@ -108,14 +109,9 @@ export function selectedRows(data: ScoreResponse, selection: Selection): BannerR
 
 // --- Contenu du bandeau (format des slides) ---------------------------------------------------
 
-const n = (v: number) => v.toLocaleString("en-GB", { maximumFractionDigits: 20 });
-
-/** Ticket au format des slides : « €[10-100]m », « €10m+ », « up to €20m », sinon null. */
+/** Ticket in the app's one range format (eurRange): « €10–100m », « from €10m », « up to €20m », else null. */
 export function ticketForSlide(min: number | null, max: number | null): string | null {
-  if (min !== null && max !== null) return `€[${n(min)}-${n(max)}]m`;
-  if (min !== null) return `€${n(min)}m+`;
-  if (max !== null) return `up to €${n(max)}m`;
-  return null;
+  return eurRange(min, max);
 }
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -187,7 +183,7 @@ export function selectionCsv(rows: BannerRow[]): string {
     "Interest expressed",
     "Rank",
     "Score /100",
-    "Confidence",
+    "To check",
     "Last fund",
     "Screening ticket",
     "Ticket source",
@@ -203,7 +199,7 @@ export function selectionCsv(rows: BannerRow[]): string {
     r.starred ? "Yes" : "",
     r.rank,
     r.score,
-    r.confidence,
+    r.toCheck.join(" | "),
     r.profile.last_fund_name,
     fundTicket(r.profile),
     r.profile.ticket

@@ -1,5 +1,5 @@
 // Content of the Methodology page. The tier thresholds come from score.ts (the ranking uses them);
-// the weights and confidence rules mirror the score engine's SCORING_CONFIG
+// the weights and missing-data rules mirror the score engine's SCORING_CONFIG
 // (app/backend/app/logic/scoring/config.py). If they change there, change them here too
 // (a reminder sits in app/docs/scoring.md, "Modifier la configuration").
 // The worked example is checked against the live API by e2e/methodology.spec.ts.
@@ -46,15 +46,9 @@ export const GATES = [
 /** Share of a criterion's points given when the fund does not publish the data. */
 export const MISSING_DATA_SHARE = 0.5;
 
-/** Active criteria counted by the confidence level (4 filters + 5 scored criteria). */
+/** Active criteria whose data can be missing (4 filters + 5 scored criteria). */
 export const CRITERIA_TOTAL = FILTERS.length + SCORED_CRITERIA.length;
 
-/** Confidence level from the number of criteria whose data is not published. */
-export const CONFIDENCE_LEVELS = [
-  { level: "High", missing: "0 or 1 missing" },
-  { level: "Medium", missing: "2 or 3 missing" },
-  { level: "Low", missing: "4 or more missing" },
-] as const;
 
 /** Order used when two funds have the same score (scoring.md, "Départage des ex æquo"). */
 export const TIE_BREAKS = [
@@ -102,6 +96,8 @@ export const EXAMPLE_FUND = {
   strategy: "Abenex Industries 9.0",
   score: 90,
   known: 9,
+  /** Points to check returned by the API for this fund (warnings). */
+  toCheck: 0,
   criteria: [
     { id: "G1", label: "Sector", kind: "graded", status: "full", status_label: "Full match", points: 40, max_points: 40, explanation: "Sector industrials targeted by the fund." },
     { id: "G5", label: "Fund type", kind: "graded", status: "full", status_label: "Full match", points: 25, max_points: 25, explanation: "Main fund type BUYOUT, matching the deal." },

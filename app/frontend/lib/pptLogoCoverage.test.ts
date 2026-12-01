@@ -68,7 +68,7 @@ describe("PPTX full-database logo embedding", () => {
         origin: "ranked",
         rank: i + 1,
         score: 75,
-        confidence: null,
+        toCheck: [],
         starred: false,
         profile: minimalProfile,
       });

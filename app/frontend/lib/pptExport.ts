@@ -17,7 +17,7 @@ import {
   USER_FOOTER_TEXT,
 } from "./exportBranding";
 import { bannerContent, type BannerContent, CONTINUED, type HoldingLine, type SlidePlan } from "./pptPlan";
-import { SECTOR_SHORT } from "./score";
+import { EMPTY_CELL, SECTOR_SHORT } from "./score";
 
 export type LogoImage = { data: string; width: number; height: number }; // data: "image/png;base64,..."
 
@@ -29,8 +29,8 @@ export type DeckInput = {
 };
 
 const FONT = "Arial";
-/** Shown in the amount, vintage and ticket cells when the data is missing (owner's choice, 2026-11-30). */
-export const EMPTY_CELL = "-";
+/** Shown in the amount, vintage and ticket cells when the data is missing: the app's one marker (score.ts). */
+export { EMPTY_CELL };
 export const SLIDE = { width: 10.83, height: 7.5 }; // A4 landscape, as the reference
 
 // Columns (x, width), from the reference slide.

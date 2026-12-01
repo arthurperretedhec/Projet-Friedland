@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { ScoreBreakdown } from "@/components/ScoreBreakdown";
 import { SiteHeader } from "@/components/SiteHeader";
 import {
-  CONFIDENCE_LEVELS,
   CRITERIA_TOTAL,
   DATABASE,
   EXAMPLE_DEAL,
@@ -19,12 +18,12 @@ import {
   TIE_BREAKS,
   WEIGHT_GROUPS,
 } from "@/lib/methodology";
-import { TIER_LABELS, TIER_THRESHOLDS, type Tier } from "@/lib/score";
+import { HIDE_CHECKS_FROM, TIER_LABELS, TIER_THRESHOLDS, type Tier } from "@/lib/score";
 
 export const metadata: Metadata = {
   title: "Methodology | Friedland",
   description:
-    "How to read a Friedland longlist: who is ruled out, what weighs most in the score, how to read a tier and a confidence level, and what the tool cannot know.",
+    "How to read a Friedland longlist: who is ruled out, what weighs most in the score, how to read a tier and the points to check, and what the tool cannot know.",
 };
 
 // "Tier 1 · contact first" -> "Contact first": the action shown in the ranking, kept in one place.
@@ -196,7 +195,7 @@ export default function MethodologyPage() {
               <div className="mt-10 grid gap-4 md:grid-cols-2">
                 <p className="bg-[var(--surface-2)] p-5 text-sm leading-relaxed text-[var(--heading)]">
                   <span className="font-medium">A gap never rules a fund out.</span> If a fund does not publish its
-                  ticket or its deal types, it stays in, and its confidence level shows the gap.
+                  ticket or its deal types, it stays in, and the gap is listed as a point to check.
                 </p>
                 <p className="bg-[var(--surface-2)] p-5 text-sm leading-relaxed text-[var(--heading)]">
                   <span className="font-medium">{DATABASE.setAside} strategies are set aside</span> after a manual
@@ -250,7 +249,7 @@ export default function MethodologyPage() {
 
             {/* 4. Reading a result */}
             <section aria-labelledby="reading" className="scroll-mt-24 py-14 sm:py-16">
-              <SectionTitle id="reading" eyebrow="Reading a result" title="Score, tier, confidence" />
+              <SectionTitle id="reading" eyebrow="Reading a result" title="Score, tier, points to check" />
               <div className="mt-10 grid gap-10 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] xl:items-start">
                 <figure data-testid="example-fund" className="border border-[var(--border-strong)] p-6 shadow-sm">
                   <figcaption className="label-caps !text-[var(--muted)]">A row of the example ranking</figcaption>
@@ -271,8 +270,8 @@ export default function MethodologyPage() {
                   </div>
                   <p className="mt-3 flex items-center gap-3 border-t border-[var(--border)] pt-4 text-sm text-[var(--heading)]">
                     <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-xs text-white">3</span>
-                    Confidence: <span className="font-medium">High</span>
-                    <span className="text-[var(--muted)]">· {EXAMPLE_FUND.known} of {CRITERIA_TOTAL} criteria published</span>
+                    To check: <span className="font-medium">None</span>
+                    <span className="text-[var(--muted)]">· all {CRITERIA_TOTAL} criteria published</span>
                   </p>
                 </figure>
 
@@ -292,9 +291,10 @@ export default function MethodologyPage() {
                       ))}
                     </ul>
                   </Callout>
-                  <Callout n={3} title="Confidence: how much rests on published data">
-                    Out of {CRITERIA_TOTAL} criteria. A criterion the fund does not publish earns {MISSING_DATA_SHARE * 100}% of
-                    its points: neither a penalty nor a reward, but worth checking before the call.
+                  <Callout n={3} title="To check: what to verify before the call">
+                    Each criterion the fund does not publish, and each figure from a third-party source, counts as one point
+                    to check, listed in the fund panel. A criterion not published earns {MISSING_DATA_SHARE * 100}% of its
+                    points: neither a penalty nor a reward.
                   </Callout>
                 </ol>
               </div>
@@ -304,7 +304,7 @@ export default function MethodologyPage() {
                 <p className="mt-3 text-2xl font-light !text-white">Close scores are equivalent.</p>
                 <p className="mt-3 max-w-3xl leading-relaxed text-white/85">
                   In this example, {EXAMPLE_DEAL.tie.firms} firms share a score of {EXAMPLE_DEAL.tie.score}. Within a tier,
-                  compare the reasons and the confidence, not a few points of difference: the order between close funds
+                  compare the reasons and the points to check, not a few points of difference: the order between close funds
                   is not a recommendation.
                 </p>
               </div>
@@ -371,16 +371,13 @@ export default function MethodologyPage() {
                     ))}
                   </ul>
                 </Detail>
-                <Detail title="Missing data and confidence level">
+                <Detail title="Missing data and points to check">
                   <p>
-                    A criterion whose data is not published earns {MISSING_DATA_SHARE * 100}% of its points. The confidence
-                    level counts the {CRITERIA_TOTAL} criteria (4 filters and 5 scored) whose data is published:
+                    A criterion whose data is not published earns {MISSING_DATA_SHARE * 100}% of its points. Each of the{" "}
+                    {CRITERIA_TOTAL} criteria (4 filters and 5 scored) that the fund does not publish, and each ticket taken
+                    from a third-party source, counts as one point to check. &ldquo;Hide funds with {HIDE_CHECKS_FROM}+ to
+                    check&rdquo; leaves out the funds with the most gaps.
                   </p>
-                  <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
-                    {CONFIDENCE_LEVELS.map((c) => (
-                      <li key={c.level}><span className="font-medium text-[var(--heading)]">{c.level}</span> · {c.missing}</li>
-                    ))}
-                  </ul>
                 </Detail>
                 <Detail title="Equal scores">
                   <p>Funds with the same score are ordered by:</p>

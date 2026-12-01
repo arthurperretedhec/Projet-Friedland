@@ -35,7 +35,7 @@ function company(rank: number, score: number, name: string, level = "medium"): R
     criteria: [],
     confidence: { criteria_known: 7, criteria_total: 9, level, missing_data: [] },
     missing_data: [],
-    warnings: [],
+    warnings: level === "low" ? ["a", "b", "c", "d"] : [],
     other_strategies: [],
     profile: {
       website: null,
@@ -157,7 +157,7 @@ describe("filterCompanies", () => {
     expect(filterCompanies(list, { ...DEFAULT_VIEW, selectedTier: 2 }).shown.map((c) => c.rank)).toEqual([2]);
     expect(filterCompanies(list, { ...DEFAULT_VIEW, selectedTier: 3 }).shown.map((c) => c.rank)).toEqual([3]);
     expect(filterCompanies(list, { ...DEFAULT_VIEW, selectedTier: 1 }).shown.map((c) => c.rank)).toEqual([1]);
-    expect(filterCompanies(list, { ...DEFAULT_VIEW, hideLowConfidence: true }).shown.map((c) => c.rank)).toEqual([1, 3]);
+    expect(filterCompanies(list, { ...DEFAULT_VIEW, hideManyChecks: true }).shown.map((c) => c.rank)).toEqual([1, 3]);
     expect(filterCompanies(list, { ...DEFAULT_VIEW, search: "beta" }).shown.map((c) => c.rank)).toEqual([2]);
     expect(filterCompanies(list, { ...DEFAULT_VIEW, limit: 1 })).toMatchObject({ matching: 3 });
   });

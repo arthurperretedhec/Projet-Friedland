@@ -3,13 +3,14 @@
 import { type RefObject, useRef, useState } from "react";
 
 import { FundDrawer } from "@/components/FundDrawer";
+import { NotPublished } from "@/components/NotPublished";
 import { PulseNumber } from "@/components/PulseNumber";
 import { ScoreHistogram } from "@/components/ScoreHistogram";
 import { useFlipRows } from "@/components/useFlipRows";
 import type { Positions } from "@/lib/flip";
 import { downloadPpt } from "@/lib/pptDownload";
 import {
-  CONFIDENCE_LABELS,
+  HIDE_CHECKS_FROM,
   DEFAULT_VIEW,
   exclusionSummary,
   filterCompanies,
@@ -154,20 +155,15 @@ export function RankingResults({ data, website = "", sector, flipMemory, view: h
         </div>
       </header>
 
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {[
-          ["Compatible companies", data.counts.companies_ranked],
-          ["Tier 1", tierCounts[0]],
-          ["Tier 2", tierCounts[1]],
-          ["Strategies excluded", `${data.counts.strategies_excluded} / ${data.counts.strategies_total}`],
-        ].map(([label, value]) => (
-          <div key={label} className="bracket flex flex-col-reverse px-5 py-4">
-            <dt className="label-caps mt-1">{label}</dt>
-            <dd className="text-[40px] leading-none font-normal text-[var(--heading)] tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <ScoreHistogram companies={data.companies} />
+      {/* One summary line (in the histogram) instead of key-figure tiles: the tier counts are already on the
+          histogram and on the tier buttons, the firms ruled out in the list at the bottom. */}
+      <ScoreHistogram companies={data.companies} ruledOut={data.excluded_companies.length} />
+      {data.companies.length === 0 && (
+        <p data-testid="results-summary" className="border border-[var(--border)] px-5 py-4 text-sm">
+          No firm can do this deal · {data.excluded_companies.length} ruled out by the filters. Open the list below to
+          see why, or change the ticket or the stake.
+        </p>
+      )}
 
       {/* PowerPoint selection is deliberately separate from tier visibility. */}
       <div
@@ -300,8 +296,8 @@ export function RankingResults({ data, website = "", sector, flipMemory, view: h
               <option value="all">All per tier</option>
             </select>
             <label className="flex items-center gap-1.5 text-[var(--muted)]">
-              <input type="checkbox" checked={view.hideLowConfidence} onChange={(e) => set({ hideLowConfidence: e.target.checked })} className="accent-[var(--accent)]" />
-              Hide low confidence
+              <input type="checkbox" checked={view.hideManyChecks} onChange={(e) => set({ hideManyChecks: e.target.checked })} className="accent-[var(--accent)]" />
+              Hide funds with {HIDE_CHECKS_FROM}+ to check
             </label>
             <span className="ml-auto text-xs text-[var(--muted)]" aria-live="polite">
               {shown.length} shown of {matching}
@@ -329,7 +325,7 @@ export function RankingResults({ data, website = "", sector, flipMemory, view: h
                   <th scope="col" className="px-2 py-2 font-semibold">Management company · strategy</th>
                   <th scope="col" className="px-2 py-2 font-semibold">Score</th>
                   <th scope="col" className="hidden px-2 py-2 font-semibold md:table-cell">Ticket</th>
-                  <th scope="col" className="hidden px-2 py-2 font-semibold lg:table-cell">Confidence</th>
+                  <th scope="col" className="hidden px-2 py-2 font-semibold lg:table-cell">To check</th>
                 </tr>
               </thead>
               <tbody ref={tbodyRef}>
@@ -375,15 +371,16 @@ export function RankingResults({ data, website = "", sector, flipMemory, view: h
                         <ScoreBar score={c.score} />
                       </td>
                       <td className="hidden px-2 py-2 text-xs tabular-nums md:table-cell">
-                        {fundTicket(c.profile) ?? <span className="text-[var(--muted)]">n.d.</span>}
-                        {c.profile.ticket?.to_confirm && <span title="Third-party source, to confirm" className="ml-1 text-[var(--warn)]">*</span>}
+                        {fundTicket(c.profile) ?? <NotPublished className="text-[var(--muted)]" />}
                       </td>
                       <td className="hidden px-2 py-2 text-xs lg:table-cell">
-                        {CONFIDENCE_LABELS[c.confidence.level] ?? c.confidence.level}
-                        {c.warnings.length > 0 && (
-                          <span className="ml-1.5 inline-block bg-[var(--warn-bg)] px-1.5 py-0.5 font-medium text-[var(--warn-text)]">
+                        {/* The one confidence signal: what is missing or third-party, listed on hover and in the panel. */}
+                        {c.warnings.length > 0 ? (
+                          <span data-testid="to-check" title={c.warnings.join("\n")} className="inline-block bg-[var(--warn-bg)] px-1.5 py-0.5 font-medium text-[var(--warn-text)]">
                             {c.warnings.length} to check
                           </span>
+                        ) : (
+                          <span data-testid="to-check" className="text-[var(--muted)]">None</span>
                         )}
                       </td>
                     </tr>

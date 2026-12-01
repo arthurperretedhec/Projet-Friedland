@@ -51,12 +51,12 @@ for (const size of sizes) {
     const drawer = page.getByTestId("fund-drawer");
     await expect(drawer).toBeVisible();
     const banner = drawer.getByRole("figure", { name: "PowerPoint banner preview" });
-    await expect(banner).toContainText("€[5-20]m");
+    await expect(banner).toContainText("€5–20m");
     await expect(banner).toContainText("Tethys");
     await expect(banner).toContainText("(2026)");
     await expect(drawer.getByText("Why this score")).toBeVisible();
     // Abenex Industries 9.0 uses the published 5–20 M€ ticket from strategies.csv.
-    await expect(drawer.getByTestId("drawer-ticket")).toContainText("€[5-20]m");
+    await expect(drawer.getByTestId("drawer-ticket")).toContainText("€5–20m");
     await expect(drawer.getByTestId("drawer-ticket")).toContainText("Friedland database");
     await expect(drawer.getByText(/Screening uses 75% of the selected minimum/)).toBeVisible();
     await page.screenshot({
@@ -152,13 +152,13 @@ test("screening preserves decimal ticket bounds across display and CSV", async (
   await page.getByLabel("Search a management company").fill("Capital Grand Est");
 
   const row = page.getByTestId("ranking-row").filter({ hasText: "Capital Grand Est SAS" });
-  await expect(row).toContainText("€[0.15-4]m");
+  await expect(row).toContainText("€0.15–4m");
   await row.getByRole("checkbox", { name: /Include Capital Grand Est/ }).check();
   await row.getByRole("button", { name: /^Capital Grand Est SAS/ }).click();
   const drawer = page.getByTestId("fund-drawer");
   await expect(drawer.getByText("Screening ticket", { exact: true })).toBeVisible();
-  await expect(drawer.getByTestId("drawer-ticket")).toContainText("€[0.15-4]m");
-  await expect(drawer.getByRole("figure", { name: "PowerPoint banner preview" })).toContainText("€[0.15-4]m");
+  await expect(drawer.getByTestId("drawer-ticket")).toContainText("€0.15–4m");
+  await expect(drawer.getByRole("figure", { name: "PowerPoint banner preview" })).toContainText("€0.15–4m");
   await expect(drawer.getByText(/€0.15m × 0.75 = €0.1125m/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
@@ -169,7 +169,7 @@ test("screening preserves decimal ticket bounds across display and CSV", async (
   const csv = await readFile(await download.path(), "utf8");
   expect(csv).toContain("Screening ticket;Ticket source");
   expect(csv.split("\r\n").find((line) => line.startsWith("Capital Grand Est SAS;")))
-    .toContain(";€[0.15-4]m;Friedland database;");
+    .toContain(";€0.15–4m;Friedland database;");
 });
 
 

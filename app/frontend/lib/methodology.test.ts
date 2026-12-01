@@ -19,7 +19,7 @@ describe("methodology content", () => {
     expect(SCORED_CRITERIA.map((c) => c.weight)).toEqual([40, 25, 15, 10, 10]);
   });
 
-  it("counts the 9 active criteria of the confidence level and the neutral 50% rule", () => {
+  it("counts the 9 active criteria that can be missing and the neutral 50% rule", () => {
     expect(CRITERIA_TOTAL).toBe(9);
     expect(MISSING_DATA_SHARE).toBe(0.5);
   });

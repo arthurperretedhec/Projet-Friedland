@@ -24,6 +24,7 @@ test("the worked example matches what the API returns today", async ({ request }
   expect(fund.best_strategy_name).toBe(EXAMPLE_FUND.strategy);
   expect(fund.score).toBe(EXAMPLE_FUND.score);
   expect(fund.confidence.criteria_known).toBe(EXAMPLE_FUND.known);
+  expect(fund.warnings).toHaveLength(EXAMPLE_FUND.toCheck);
   const graded = fund.criteria.filter((c: { kind: string }) => c.kind === "graded");
   expect(graded.map((c: { id: string; points: number }) => [c.id, c.points])).toEqual(
     EXAMPLE_FUND.criteria.map((c) => [c.id, c.points]),
@@ -39,7 +40,7 @@ for (const size of [
     await page.goto("/methodology");
 
     await expect(page.getByRole("heading", { level: 1 })).toContainText("How to read");
-    for (const title of ["Who is ruled out", "What weighs most", "Score, tier, confidence", "What the tool cannot know", "Detailed rules"]) {
+    for (const title of ["Who is ruled out", "What weighs most", "Score, tier, points to check", "What the tool cannot know", "Detailed rules"]) {
       await expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible();
     }
     await expect(page.getByTestId("example-fund")).toContainText(EXAMPLE_FUND.firm);

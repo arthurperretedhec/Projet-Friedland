@@ -278,11 +278,23 @@ On compare le NAF de la cible aux NAF des participations de la stratégie (`port
 lien par `fund_id`), en participations equity seulement, actuelles (les sorties prouveraient
 aussi l'expérience : à ajouter quand le chargeur les gardera).
 
-| Résultat | Part des points | Condition |
+**Règle en vigueur depuis le 2026-12-01** (`config_version` `2026-12-01-v2-naf-depth`) : chaque
+participation comparable apporte des points selon son niveau le plus proche, et les points
+s'additionnent jusqu'au plafond de 15. Le code complet (avec la lettre) et le nombre de
+participations comptent.
+
+| Niveau (cible `10.71C`) | Points par participation | NAF requis |
 |---|---|---|
-| Entreprise comparable | 100 % | au moins une participation de **même classe NAF** (4 chiffres, ex. `11.05` fabrication de bière), avec un NAF **vérifié** (lu via le SIREN) |
-| Même métier au sens large | 50 % | au moins une participation de **même division NAF** (2 chiffres, ex. `11` boissons), NAF vérifié ou estimé |
-| Rien de comparable | 0 | sinon |
+| Même code complet, 5 caractères (`10.71C`) | **7,5** (deux suffisent pour 15) | vérifié |
+| Même classe, autre lettre (`10.71A` boulangerie industrielle) | **5** | vérifié |
+| Même groupe, 3 chiffres (`10.7x` : pâtes, biscuits) | **3** | vérifié |
+| Même division, 2 chiffres (`10.xx` : agroalimentaire) | **1,5** | vérifié ou estimé |
+
+Chaque participation compte une fois, à son meilleur niveau. Paramètres `exact_share` 0,5,
+`class_share` 1/3, `group_share` 0,2, `division_share` 0,1 (parts du bonus de 15) dans
+`SCORING_CONFIG_NAF`. Avant (2026-11-30) : tout ou rien sur la meilleure participation, 15 pour la
+même classe à 4 chiffres (lettre ignorée), 7,5 pour la même division ; un fonds avec une seule
+participation comparable avait le même bonus qu'un fonds qui en a quatre.
 
 - Les codes de holding (`64.20Z`, `64.30Z`, `66.30Z`, `70.10Z`) ne disent pas le métier : ils sont
   ignorés des deux côtés (cible et participations).
@@ -325,14 +337,24 @@ critères v2 pour un spécialiste agroalimentaire, 80 pour un généraliste (G1 
 
 | Fonds | Participations (NAF) | G9 | Somme | Score | Rang |
 |---|---|---|---|---|---|
-| A, spécialiste agroalimentaire | une brasserie `11.05Z` (vérifié) | 15 × 100 % = **15** | 115 | **100** | 1 |
-| B, spécialiste agroalimentaire | une marque de sodas `11.07A` | même division 11 : 15 × 50 % = **7,5** | 107,5 | **100** | 2 |
+| A, spécialiste agroalimentaire | une brasserie `11.05Z` (vérifié) | même code : **7,5** | 107,5 | **100** | 1 |
+| B, spécialiste agroalimentaire | une marque de sodas `11.07A` | même groupe 11.0 : **3** | 103 | **100** | 2 |
 | C, spécialiste agroalimentaire | une boulangerie industrielle `10.71C` | division 10 ≠ 11 : **0** | 100 | **100** | 3 |
-| E, généraliste | une brasserie `11.05Z` (vérifié) | **15** | 95 | **95** | 4 |
+| E, généraliste | une brasserie `11.05Z` (vérifié) | **7,5** | 87,5 | **87,5** | 4 |
 | D, généraliste | aucun NAF connu | bonus : **0** | 80 | **80** | 5 |
 
-A, B et C sont à égalité à 100, sans donnée manquante : les points de G9 les départagent (15, 7,5,
-0). Sans NAF de la cible : A, B, C = 100 ; D, E = 80 (critères v2).
+A, B et C sont à égalité à 100, sans donnée manquante : les points de G9 les départagent (7,5, 3,
+0). Sans NAF de la cible : A, B, C = 100 ; D, E = 80 (critères v2). Une brasserie seulement
+estimée (sans SIREN) ne compte que pour la division : 1,5 (généraliste 81,5).
+
+Profondeur (cible `10.71C`, fonds généralistes à 80 sans G9) : deux participations `10.71C`
+vérifiées 7,5 + 7,5 = **15** (95) ; trois : 22,5 plafonné à **15** (95) ; une seule : **7,5**
+(87,5) ; `10.71A` + `10.73A` + `10.11Z` : 5 + 3 + 1,5 = **9,5** (89,5).
+
+Effet sur la vraie base (2026-12-01 ; LBO primaire majoritaire, VE 60, ticket 25 ; Tier 1 sans NAF
+→ avec NAF, fonds avec un bonus, dont bonus complet) : logiciel 62.01Z 13 → 17, 24 dont 7 à 15 ;
+conseil 70.22Z 24 → 26, 22 dont 8 ; chocolaterie 10.82Z 8 → 10, 8 dont 2 ; mécanique 25.62B
+21 → 22, 11 dont 1 ; brasserie 11.05Z 8 → 8, 2 dont 0.
 
 ### Couverture des données (honnête)
 

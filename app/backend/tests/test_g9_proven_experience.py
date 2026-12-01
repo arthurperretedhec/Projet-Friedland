@@ -6,12 +6,14 @@ ticket 15. Les quatre fonds (fictifs) passent tous les critères éliminatoires,
 CONTROL_POSSIBLE, France et affichent `transmission`.
 
 Avec NAF : critères v2 inchangés (G1 40, G5 25, G6 15, G7 10, G8 10) + G9 en bonus jusqu'à +15,
-score plafonné à 100 :
-- A, spécialiste, détient une brasserie 11.05Z vérifiée : 100 + 15 = 115 -> 100 ;
-- B, spécialiste, détient des sodas 11.07A : G9 = 15 × 0,5 = 7,5 -> 107,5 -> 100 ;
+score plafonné à 100. G9 (2026-12-01) : chaque participation comparable ajoute, à son niveau le plus
+proche, 7,5 (même code complet), 5 (même classe, autre lettre), 3 (même groupe, 3 chiffres) ou 1,5
+(même division) ; les trois premiers niveaux exigent un NAF vérifié.
+- A, spécialiste, détient une brasserie 11.05Z vérifiée : 100 + 7,5 = 107,5 -> 100 ;
+- B, spécialiste, détient des sodas 11.07A : même groupe 11.0 -> 3 -> 103 -> 100 ;
 - C, spécialiste, détient une boulangerie 10.71C : division 10 ≠ 11, G9 = 0 -> 100 ;
 - D, généraliste, aucun NAF : G1 = 40 × 0,5 = 20, G9 = 0 -> 20 + 25 + 15 + 10 + 10 = 80 ;
-- E, généraliste, détient une brasserie 11.05Z vérifiée : 80 + 15 = 95.
+- E, généraliste, détient une brasserie 11.05Z vérifiée : 80 + 7,5 = 87,5.
 A, B et C sont à égalité à 100 sans donnée manquante : les points de G9 les départagent (A, B, C).
 Sans NAF (critères v2) : A, B, C = 100 ; D = 80 ; E = 80.
 """
@@ -83,12 +85,12 @@ def g9(result, strategy_id: str):
 
 def test_hand_worked_examples_with_a_naf_code():
     result = score_operation(operation("11.05Z"), FUNDS)
-    assert result.config_version == "2026-11-30-v2-naf-bonus"
+    assert result.config_version == "2026-12-01-v2-naf-depth"
     assert scores(result) == {
         "fund-a": 100,
         "fund-b": 100,
         "fund-c": 100,
-        "fund-e": 95,
+        "fund-e": 87.5,
         "fund-d": 80,
     }
     assert [r.strategy_id for r in result.ranked] == [
@@ -98,13 +100,14 @@ def test_hand_worked_examples_with_a_naf_code():
         "fund-e",
         "fund-d",
     ]
-    assert g9(result, "fund-a").status == "full"
     assert g9(result, "fund-a").bonus is True
-    assert g9(result, "fund-a").points == 15
-    assert g9(result, "fund-e").points == 15
+    assert g9(result, "fund-a").points == 7.5
+    assert g9(result, "fund-a").status == "partial"
+    assert g9(result, "fund-b").points == 3
+    assert g9(result, "fund-e").points == 7.5
     assert "Brasserie Fictive (11.05Z)" in g9(result, "fund-a").explanation
     assert g9(result, "fund-b").status == "partial"
-    assert g9(result, "fund-b").points == 7.5
+    assert "same group" in g9(result, "fund-b").explanation
     assert g9(result, "fund-c").status == "none"
 
 
@@ -137,11 +140,40 @@ def test_no_naf_known_is_a_bonus_not_missing_data():
 
 
 def test_estimated_naf_counts_only_for_the_field():
-    # Généraliste (80 sans G9) : le NAF estimé ne vaut que le domaine, +7,5 -> 87,5.
+    # Généraliste (80 sans G9) : le NAF estimé ne vaut que la division, +1,5 -> 81,5.
     estimated = fund("fund-x", ["generalist"], (naf("Brasserie estimée", "11.05Z", False),))
     result = score_operation(operation("11.05Z"), [estimated])
     assert g9(result, "fund-x").status == "partial"
-    assert result.ranked[0].score == 87.5
+    assert result.ranked[0].score == 81.5
+
+
+def test_more_and_closer_holdings_give_more_points():
+    # Cible : boulangerie-pâtisserie artisanale 10.71C ; fonds généralistes (80 sans G9).
+    two_exact = fund(
+        "fund-2", ["generalist"], (naf("Boulangerie 1", "10.71C"), naf("B2", "10.71C"))
+    )
+    three_exact = fund(
+        "fund-3",
+        ["generalist"],
+        (naf("B1", "10.71C"), naf("B2", "10.71C"), naf("B3", "10.71C")),
+    )
+    levels = fund(
+        "fund-l",
+        ["generalist"],
+        # 10.71A même classe autre lettre (5), 10.73A même groupe 10.7 (3), 10.11Z division (1,5).
+        (
+            naf("Boulangerie industrielle", "10.71A"),
+            naf("Pâtes", "10.73A"),
+            naf("Viande", "10.11Z"),
+        ),
+    )
+    one_exact = fund("fund-1", ["generalist"], (naf("B1", "10.71C"),))
+    result = score_operation(operation("10.71C"), [two_exact, three_exact, levels, one_exact])
+    assert scores(result) == {"fund-2": 95, "fund-3": 95, "fund-l": 89.5, "fund-1": 87.5}
+    assert g9(result, "fund-2").status == "full" and g9(result, "fund-2").points == 15
+    assert g9(result, "fund-3").points == 15  # 3 × 7,5 = 22,5, plafonné à 15
+    assert g9(result, "fund-l").points == 9.5
+    assert g9(result, "fund-1").points == 7.5
 
 
 def test_other_weights_are_unchanged_with_a_naf_code():
@@ -241,7 +273,7 @@ def test_route_uses_g9_only_with_a_naf_code():
         with_naf = client.post("/api/score", json=REQUEST | {"naf_code": "11.05z"}).json()
         refused = client.post("/api/score", json=REQUEST | {"naf_code": "brasserie"})
     assert without["config_version"] == "2026-11-25-v2"
-    assert with_naf["config_version"] == "2026-11-30-v2-naf-bonus"
+    assert with_naf["config_version"] == "2026-12-01-v2-naf-depth"
     assert refused.status_code == 422
     assert "NAF code must look like 11.05Z" in refused.json()["error"]["message"]
 
@@ -255,7 +287,7 @@ def test_bonus_weight_is_outside_the_100_points():
     from app.logic.scoring import ConfigError, load_config
     from app.logic.scoring.config import SCORING_CONFIG_NAF
 
-    assert load_config(SCORING_CONFIG_NAF).version == "2026-11-30-v2-naf-bonus"
+    assert load_config(SCORING_CONFIG_NAF).version == "2026-12-01-v2-naf-depth"
     # Sans le drapeau bonus, les poids font 115 : configuration refusée.
     not_bonus = copy.deepcopy(SCORING_CONFIG_NAF)
     next(c for c in not_bonus["graded"] if c["id"] == "G9")["bonus"] = False

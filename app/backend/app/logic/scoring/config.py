@@ -320,7 +320,7 @@ def _naf_config() -> dict:
     import copy
 
     config = copy.deepcopy(SCORING_CONFIG)
-    config["version"] = "2026-11-30-v2-naf-bonus"
+    config["version"] = "2026-12-01-v2-naf-depth"
     # Départage : 1. score, 2. données manquantes, 3. points de G9, 4. qualité de source.
     config["tie_break_criterion"] = "G9"
     config["graded"].insert(
@@ -333,14 +333,20 @@ def _naf_config() -> dict:
             "weight": 15,
             "bonus": True,
             "params": {
-                # Part des points quand une participation est du même domaine (2 premiers chiffres
-                # du NAF) sans être de la même activité (4 chiffres).
-                "division_ratio": 0.5,
+                # Part du bonus apportée par CHAQUE participation comparable, selon son niveau ;
+                # les parts s'additionnent, plafonnées à 100 %. Sur 15 points : même code complet
+                # 7,5 (deux suffisent), même classe autre lettre 5, même groupe 3, même division
+                # 1,5.
+                "exact_share": 0.5,
+                "class_share": 1 / 3,
+                "group_share": 0.2,
+                "division_share": 0.1,
             },
             "description": (
-                "Bonus : +15 si le fonds détient une participation de même activité NAF "
-                "(4 chiffres, code vérifié), +7,5 si même domaine (2 chiffres), sinon 0. Score "
-                "plafonné à 100. Aucun NAF connu = 0, jamais « donnée manquante »."
+                "Bonus jusqu'à +15 : chaque participation comparable ajoute 7,5 (même code NAF "
+                "complet), 5 (même classe, autre lettre), 3 (même groupe) ou 1,5 (même "
+                "division) ; codes vérifiés sauf pour la division. Score plafonné à 100. Aucun "
+                "NAF connu = 0, jamais « donnée manquante »."
             ),
         },
     )

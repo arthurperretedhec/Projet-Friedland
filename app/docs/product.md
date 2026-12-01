@@ -22,7 +22,8 @@ original phase 1 browse screens were replaced by the screening workflow below).
 - **Phase 2: matching and ranked output.** A configurable score engine compares the company for sale with
   each strategy and ranks the funds. Plain keyword matching on activity descriptions was rejected (it matches
   unrelated value-chain positions, e.g. a car maker and a car-wrapping shop): sectors are matched by a fixed
-  list of sector categories. NAF codes were not used.
+  list of sector categories. NAF codes (official INSEE activity codes) were added at the end as a bonus
+  criterion, G9 "proven experience", used only when the target's NAF code is known.
 
 ## Main user journey
 
@@ -88,7 +89,7 @@ for the record; the delivered features are covered by the tests listed above.
 
 | Number the app shows | How it is computed | Source |
 |---|---|---|
-| Score out of 100 | eliminatory criteria (deal type, minimum and maximum ticket with a 0.75–1.25 tolerance, stake, fund type) exclude a strategy; graded criteria add points: sector 40, fund type 25, lead capacity 15, geography 10, transaction speciality 10 | `app/docs/scoring.md` |
+| Score out of 100 | eliminatory criteria (deal type, minimum and maximum ticket with a 0.75–1.25 tolerance, stake, fund type) exclude a strategy; graded criteria add points: sector 40, fund type 25, lead capacity 15, geography 10, transaction speciality 10; bonus G9 (up to +15, score capped at 100) when the target's NAF code is known: points for each current holding with the same or a close NAF code (target code found from its website only with `COMPANY_LOOKUP=live`, off by default) | `app/docs/scoring.md` |
 | Tier | Tier 1 ≥ 80, Tier 2 ≥ 60, Tier 3 below | `app/frontend/lib/score.ts` |
 | Counts | companies ranked, strategies excluded / total | API response |
 

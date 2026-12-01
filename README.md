@@ -73,6 +73,12 @@ written by the AI are flagged in the data (`ai_summary`, `ai_classified`).
   tolerance, because published tickets are indicative), stake sought, fund type.
 - **Graded criteria** add up to 100 points: sector 40, fund type 25, lead capacity 15, geography 10,
   transaction speciality 10.
+- **Bonus G9 "proven experience"** (up to +15 points, score capped at 100): when the target's NAF code
+  (the official INSEE activity code) is known, a fund earns points for each current holding with the same
+  or a close NAF code. Holdings' NAF codes come from their websites' legal notices and the public company
+  register (recherche-entreprises.api.gouv.fr). The target's code is found from its website only when the
+  `COMPANY_LOOKUP=live` setting is on (off by default, so the app makes no web call); without it, G9 does
+  not apply and the score is unchanged.
 - A missing value is never treated as zero: it never excludes a fund and is reported in the explanation.
 
 Full rules, hand-worked examples and tests: [app/docs/scoring.md](app/docs/scoring.md) and

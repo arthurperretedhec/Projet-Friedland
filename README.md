@@ -7,20 +7,42 @@ exports to Excel (CSV) and PowerPoint.
 
 EDHEC Business School course project, *Programming and AI for Corporate Finance* (2026-2027).
 
-![Score breakdown in the fund panel](app/docs/screenshots/score-breakdown-demea-1440.png)
+![The screening page: the target found from its website, then the ranked financial buyers](app/docs/screenshots/readme-overview-1440.png)
 
-## What the app does
+*Example used throughout this page: Fabulous French Brasseurs (beverage wholesaler, NAF 46.34Z), primary
+LBO, majority stake, enterprise value EUR 60m, equity ticket EUR 25m.*
 
-1. **Describe the company for sale**: sector, deal type (primary LBO, build-up, growth capital…), stake
-   sought (majority or minority), estimated enterprise value and equity ticket (EUR m).
-2. **Find buyers**: every fund strategy is scored out of 100 and the funds are ranked in tiers
-   (Tier 1 ≥ 80, Tier 2 ≥ 60, Tier 3 below). Strategies excluded by an eliminatory criterion are listed with
-   the reason.
-3. **Open a fund**: score breakdown criterion by criterion, published profile (ticket, strategies),
-   current holdings in the target's sector, latest investments in France, sources.
-4. **Select funds**: by tier in one click or one by one; add a fund excluded by the filters; mark the funds
-   that expressed interest.
-5. **Export** the shortlist to CSV (opens in Excel) or to PowerPoint (one banner per fund).
+## How to use it
+
+**1. Find the target from its website.** Paste the website of the company for sale and click **Find the
+company from its website**. The app reads the SIREN number on the site's legal notice, checks it in the
+official French company register and shows the registered name, town and NAF activity code. Click
+**Use this company**: the name is filled in and a sector is suggested from the NAF code. Funds that already
+hold a company with a close NAF code then earn bonus points (G9). If the website does not lead to the
+company, type the name and choose the sector by hand: the ranking still works, without the bonus.
+
+<img src="app/docs/screenshots/readme-website-lookup.png" alt="The website lookup: the company found in the register, with its SIREN and NAF code" width="340">
+
+**2. Describe the deal and find buyers.** Choose the deal type (primary or secondary LBO, build-up, growth
+capital, carve-out) and the stake (majority or minority), enter the enterprise value and the equity ticket
+in EUR millions, then click **Find buyers**.
+
+**3. Read the ranking.** Every fund strategy is scored out of 100 and the funds are ranked in tiers
+(Tier 1 ≥ 80, Tier 2 ≥ 60, Tier 3 below). The table shows each fund's score, published ticket and the
+confidence of its data, with the number of points to check before contact. Filter by tier, search a fund,
+or hide low-confidence funds. Strategies excluded by an eliminatory criterion are listed with the reason.
+
+**4. Open a fund.** Click a row to see the PowerPoint banner preview (fund size, vintage, ticket, holdings
+in the target's sector, latest investments in France), then the score explained criterion by criterion,
+with the source of every figure. Tick **Interest expressed** for funds that have responded.
+
+<img src="app/docs/screenshots/readme-fund-panel.png" alt="The fund panel for DEMEA Agro: banner preview and score breakdown" width="600">
+
+**5. Build the shortlist and export.** Funds are selected by tier in one click or one by one (**Use
+visible**, **Add visible**, **Clear**). **Export PPT** creates one banner per fund, in the format of an M&A
+buyer list; **Export CSV** opens in Excel.
+
+![Two slides of the PowerPoint export](app/docs/screenshots/readme-ppt-export.png)
 
 ## Install and run
 

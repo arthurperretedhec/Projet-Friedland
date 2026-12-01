@@ -170,6 +170,28 @@ describe("selectionCsv", () => {
     row.profile = profile({ ticket: { ...ticket, source_type: "internal", to_confirm: false } });
     expect(selectionCsv([row])).toContain(";€[0.15-50]m;Internal intelligence;");
   });
+
+  it.each([
+    ["=1+1", "'=1+1;"],
+    ["+1+1", "'+1+1;"],
+    ["-1+2", "'-1+2;"],
+    ["@SUM(1)", "'@SUM(1);"],
+    ["  =1+1", "'  =1+1;"],
+    ["\t=1+1", "'\t=1+1;"],
+    ["\r=1+1", '"\'\r=1+1";'],
+  ])(
+    "exports spreadsheet formula-like text safely: %j",
+    (value, expectedStart) => {
+      const row = { ...selectedRows(data, initialSelection(data))[0], fundName: value };
+      const csv = selectionCsv([row]);
+      expect(csv.slice(csv.indexOf("\r\n") + 2).startsWith(expectedStart)).toBe(true);
+    },
+  );
+
+  it("keeps numeric values and ordinary quoted text unchanged", () => {
+    const row = { ...selectedRows(data, initialSelection(data))[0], fundName: 'Fund; "A"' };
+    expect(selectionCsv([row])).toContain('"Fund; ""A""";Strategy a;Ranking;;1;90;');
+  });
 });
 
 describe("fundTicket", () => {

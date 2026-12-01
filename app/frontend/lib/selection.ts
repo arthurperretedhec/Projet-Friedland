@@ -175,7 +175,12 @@ export function investmentLine(inv: Investment): string {
 // --- Export CSV de la sélection (Excel français : BOM, « ; ») --------------------------------
 
 function cell(value: string | number | null): string {
-  const text = value === null ? "" : typeof value === "number" ? String(value).replace(".", ",") : value;
+  let text = value === null ? "" : typeof value === "number" ? String(value).replace(".", ",") : value;
+  // Spreadsheet apps can execute externally sourced text as a formula, even after leading spaces.
+  // Prefix potentially dangerous text with an apostrophe before applying normal CSV escaping.
+  if (typeof value === "string" && (/^[\s]*[=+\-@]/.test(value) || /^[\t\r\n]/.test(value))) {
+    text = `'${text}`;
+  }
   return /[";\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 

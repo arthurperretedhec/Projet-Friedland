@@ -137,7 +137,7 @@ export function RankingResults({ data, website = "", sector, flipMemory, view: h
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="label-caps">Potential financial buyers</p>
-          <h2 id="results-heading" className="display-light rule-blue mt-1 text-4xl">
+          <h2 id="results-heading" tabIndex={-1} className="display-light rule-blue mt-1 text-4xl focus:outline-none">
             {data.company_name}
           </h2>
           <p className="mt-3 text-xs text-[var(--muted)]">

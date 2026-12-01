@@ -38,5 +38,15 @@ for (const size of sizes) {
       await page.getByLabel("Equity ticket sought (€m)").press("Enter");
       await expect(page.getByTestId("results")).toBeVisible({ timeout: 15_000 });
     });
+
+    test("2 · after a search the results heading is on screen", async ({ page }) => {
+      await fillTestCase(page);
+      await page.getByRole("button", { name: "Find buyers" }).click();
+      const heading = page.getByTestId("results").getByRole("heading", { level: 2 });
+      await expect(heading).toHaveText("Audit Test SAS", { timeout: 15_000 });
+      await expect(heading).toBeInViewport();
+      // Sous 1024 px, les résultats sont sous le formulaire : le focus y est amené.
+      if (size.width < 1024) await expect(heading).toBeFocused();
+    });
   });
 }

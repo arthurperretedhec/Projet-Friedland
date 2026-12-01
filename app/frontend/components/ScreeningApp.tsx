@@ -107,10 +107,21 @@ export function ScreeningApp() {
 
   const ranking = state.kind === "ok" ? state : state.kind === "loading" ? state.previous : null;
 
+  // Sous 1024 px, les résultats sont sous le formulaire : on les amène à l'écran après chaque recherche
+  // (ou le message d'erreur), et le focus va au titre des résultats pour le clavier et les lecteurs d'écran.
+  const resultsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (state.kind !== "ok" && state.kind !== "error") return;
+    if (!window.matchMedia("(max-width: 1023px)").matches) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    resultsRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    if (state.kind === "ok") document.getElementById("results-heading")?.focus({ preventScroll: true });
+  }, [state]);
+
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
       <ScreeningForm values={values} errors={errors} busy={state.kind === "loading"} onChange={change} onSubmit={() => void run()} />
-      <div aria-live="polite">
+      <div aria-live="polite" ref={resultsRef} className="scroll-mt-28">
         {state.kind === "idle" && (
           <div className="border-l border-[var(--accent)] p-6 text-sm text-[var(--foreground)]">
             <p className="label-caps !text-[var(--accent-text)]">How it works</p>

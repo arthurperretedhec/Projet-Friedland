@@ -130,7 +130,8 @@ Full rules, hand-worked examples and tests: [app/docs/scoring.md](app/docs/scori
 | `app/backend/data/` | the CSV database |
 | `app/docs/` | product description, architecture, score rules, acceptance criteria, progress log |
 | `BP/` | the business plan (PDF) |
-| `docs/` | slides and course toolkit documentation |
+| `presentation/` | the pitch deck (PowerPoint and PDF) |
+| `docs/` | course toolkit documentation |
 | `AI-USAGE.md` | how we used AI tools, what we checked, and the AI mistakes we caught |
 
 ## Team and AI use

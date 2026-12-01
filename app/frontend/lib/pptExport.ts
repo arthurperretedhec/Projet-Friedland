@@ -16,7 +16,7 @@ import {
   USER_COMPANY_NAME,
   USER_FOOTER_TEXT,
 } from "./exportBranding";
-import { bannerContent, type BannerContent, type HoldingLine, type SlidePlan } from "./pptPlan";
+import { bannerContent, type BannerContent, CONTINUED, type HoldingLine, type SlidePlan } from "./pptPlan";
 import { SECTOR_SHORT } from "./score";
 
 export type LogoImage = { data: string; width: number; height: number }; // data: "image/png;base64,..."
@@ -217,7 +217,9 @@ export function buildDeck(pptx: PptxGenJS, input: DeckInput): PptxGenJS {
 
   for (const plan of input.slides) {
     const slide = pptx.addSlide({ masterName: MASTER_NAME });
-    slide.addText(plan.title, text({ x: 0.53, y: 0.25, w: 9.76, h: 0.44, fontSize: 22, bold: true, color: C.title, margin: 0, valign: "middle" }));
+    const title: PptxGenJS.TextProps[] = [{ text: plan.title, options: { bold: true } }];
+    if (plan.continued) title.push({ text: CONTINUED, options: { bold: false } });
+    slide.addText(title, text({ x: 0.53, y: 0.25, w: 9.76, h: 0.44, fontSize: 22, color: C.title, margin: 0, valign: "middle" }));
     slide.addText(plan.subtitle, text({ x: 0.53, y: 0.7, w: 9.76, h: 0.4, fontSize: 18, color: C.subtitle, margin: 0, valign: "top" }));
 
     header(slide, pptx, COL.fund.x, COL.fund.w, [{ text: "Fund name" }]);
@@ -241,6 +243,16 @@ export function buildDeck(pptx: PptxGenJS, input: DeckInput): PptxGenJS {
   return pptx;
 }
 
+/**
+ * The square bullets as in the preview: pptxgenjs writes the bullet at 100 % of the first run (bold,
+ * so it came out too big and sat high). Here: violet like the holding names, Arial, 85 % (about the size of a non-bold bullet).
+ */
+export const BULLET_XML = `<a:buClr><a:srgbClr val="${C.title}"/></a:buClr><a:buSzPct val="85000"/><a:buFont typeface="Arial"/><a:buChar char="&#x25AA;"/>`;
+
+export function withSquareBullets(slideXml: string): string {
+  return slideXml.replace(/<a:buSzPct val="100000"\/><a:buChar char="(?:&#x25AA;|\u25AA)"\/>/g, BULLET_XML);
+}
+
 const THEME_SLOTS = ["dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"] as const;
 
 /** The theme colour scheme (first row of PowerPoint's colour picker, shades below it). */
@@ -261,6 +273,10 @@ export async function withThemeColors<T extends "blob" | "uint8array">(
   for (const path of Object.keys(zip.files).filter((p) => /^ppt\/theme\/theme\d+\.xml$/.test(p))) {
     const xml = await zip.file(path)!.async("string");
     zip.file(path, xml.replace(/<a:clrScheme\b[\s\S]*?<\/a:clrScheme>/, themeColorScheme()));
+  }
+  for (const path of Object.keys(zip.files).filter((p) => /^ppt\/slides\/slide\d+\.xml$/.test(p))) {
+    const xml = await zip.file(path)!.async("string");
+    zip.file(path, withSquareBullets(xml));
   }
   return zip.generateAsync({
     type: outputType,

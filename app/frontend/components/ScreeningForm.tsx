@@ -69,7 +69,7 @@ function Segmented({
         {options.map((option) => (
           <label
             key={option.value}
-            className="cursor-pointer border border-[var(--border-strong)] px-2.5 py-1.5 text-[13px] hover:border-[var(--accent)] has-[:checked]:border-[var(--accent)] has-[:checked]:bg-[var(--accent)] has-[:checked]:font-semibold has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)]"
+            className="relative cursor-pointer border border-[var(--border-strong)] px-2.5 py-1.5 text-[13px] hover:border-[var(--accent)] has-[:checked]:border-[var(--accent)] has-[:checked]:bg-[var(--accent)] has-[:checked]:font-semibold has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)]"
           >
             <input
               type="radio"
@@ -77,7 +77,9 @@ function Segmented({
               value={option.value}
               checked={value === option.value}
               onChange={() => onSelect(option.value)}
-              className="sr-only"
+              // relative sur le libellé : la radio invisible reste dans le bouton, et le bouton qui reçoit le
+              // focus clavier s'arrête au-dessus de la barre collante « Find buyers ».
+              className="sr-only scroll-mb-28"
             />
             {option.label}
           </label>

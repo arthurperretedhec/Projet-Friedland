@@ -105,6 +105,25 @@ for (const size of sizes) {
       await expect(page.locator("#company-name-error")).toHaveCount(0);
     });
 
+    test("1 · no element focused with Tab is hidden under the sticky Find buyers bar", async ({ page }) => {
+      // Parcours clavier réel du formulaire (WCAG 2.4.11) ; pour une radio invisible, on mesure son bouton.
+      await page.getByLabel("Company name").focus();
+      const bar = page.getByTestId("submit-bar");
+      for (let i = 0; i < 14; i++) {
+        const name = await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.id ?? "");
+        const box = await page.evaluate(() => {
+          const el = document.activeElement as HTMLElement;
+          const target = el.matches("input[type=radio]") ? el.closest("label")! : el;
+          const r = target.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom, submit: el.getAttribute("type") === "submit" };
+        });
+        if (box.submit) break;
+        const barTop = (await bar.boundingBox())!.y;
+        expect(box.bottom, `focused element ${i} (${name}) is above the bar`).toBeLessThanOrEqual(barTop);
+        await page.keyboard.press("Tab");
+      }
+    });
+
     test("4 · an amount error from submit disappears once the other amount fixes it", async ({ page }) => {
       // Ticket > VE refusé à l'envoi, puis corrigé en relevant la VE (pas le ticket) : plus d'erreur périmée.
       await page.getByLabel("Enterprise value (€m)").fill("10");

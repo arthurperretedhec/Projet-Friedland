@@ -1,0 +1,42 @@
+import { expect, type Page, test } from "@playwright/test";
+
+// Ergonomie du formulaire de screening (audit du 2026-12-01, points 1 à 4), à 1440 et 390 px.
+const sizes = [
+  { name: "desktop", width: 1440, height: 900 },
+  { name: "mobile", width: 390, height: 844 },
+];
+
+async function fillTestCase(page: Page) {
+  await page.getByLabel("Company name").fill("Audit Test SAS");
+  await page.getByLabel("Sector").selectOption("software_it");
+  await page.getByLabel("Enterprise value (€m)").fill("40");
+  await page.getByLabel("Equity ticket sought (€m)").fill("15");
+}
+
+for (const size of sizes) {
+  test.describe(`screening form (${size.width}x${size.height})`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await page.goto("/");
+    });
+
+    test("1 · Find buyers is on screen without scrolling, and Enter submits", async ({ page }) => {
+      const button = page.getByRole("button", { name: "Find buyers" });
+      // Au chargement, le bouton est entièrement dans la fenêtre, sans défilement.
+      const box = await button.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(size.height);
+      await expect(button).toBeInViewport();
+
+      // Toujours visible en haut du formulaire (champ Company name à l'écran).
+      await page.getByLabel("Company name").scrollIntoViewIfNeeded();
+      await expect(button).toBeInViewport();
+
+      // Entrée dans un champ lance le classement.
+      await fillTestCase(page);
+      await page.getByLabel("Equity ticket sought (€m)").press("Enter");
+      await expect(page.getByTestId("results")).toBeVisible({ timeout: 15_000 });
+    });
+  });
+}

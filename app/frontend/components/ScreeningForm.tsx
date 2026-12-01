@@ -229,13 +229,16 @@ export function ScreeningForm({ values, errors, busy, onChange, onSubmit }: Prop
         </div>
       </div>
 
-      <button
-        type="submit"
-        disabled={busy}
-        className="btn-primary bracket w-full"
-      >
-        {busy ? "Ranking…" : "Find buyers"}
-      </button>
+      {/* Collé en bas de l'écran tant que le formulaire est visible : plus besoin de défiler pour lancer. */}
+      <div data-testid="submit-bar" className="sticky bottom-0 z-10 -mx-6 -mb-6 border-t border-[var(--border)] bg-[var(--surface-2)] px-6 py-4">
+        <button
+          type="submit"
+          disabled={busy}
+          className="btn-primary bracket w-full"
+        >
+          {busy ? "Ranking…" : "Find buyers"}
+        </button>
+      </div>
     </form>
   );
 }

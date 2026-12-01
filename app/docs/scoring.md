@@ -389,6 +389,144 @@ Construite le 2026-11-30 sur la branche `alexandre/naf-scoring`, **pour test loc
   résultat ; 1 à 6 secondes par site. Erreurs connues : un site publié par une autre société
   (CO2 Winery → W Platform), un code de holding (Arlettie, signalé).
 
+### Du code NAF au secteur proposé (table officielle + choix de l'équipe)
+
+Deux parties bien séparées :
+
+- **Le côté NAF est officiel.** `app/backend/data/naf_rev2.csv` reprend la nomenclature NAF rév. 2
+  de l'INSEE (732 sous-classes, 88 divisions, 21 sections, libellés officiels ; libellés de classe et de groupe ci-dessous tirés des listes INSEE niveaux 3 et 4), construite depuis les
+  fichiers INSEE « NAF rév. 2, 2008 » (https://www.insee.fr/fr/information/2120875, téléchargés le
+  2026-12-01, licence ouverte), sans retouche. Le libellé montré sur la carte de l'écran est ce
+  libellé officiel (en français). `tests/test_naf_rev2.py` vérifie les comptes INSEE, que nos 88
+  divisions sont exactement celles de l'INSEE, que chaque exception et chaque code de holding existe,
+  et que **chaque code NAF de nos données** (`data/naf_lookup/part-*.csv`) existe.
+- **Le passage au secteur est notre choix.** Les 10 secteurs de l'app suivent le vocabulaire des
+  fonds (et la base des 153 stratégies), pas la NAF : il n'existe pas de table officielle entre les
+  deux. La table ci-dessous est donc une proposition de l'équipe ; l'utilisateur voit le secteur
+  proposé et le confirme à l'écran. Code : `DIVISION_SECTORS`, `_GROUP_SECTORS`, `_CLASS_SECTORS`
+  dans `app/backend/app/logic/company_lookup.py`.
+
+Ordre d'application : code de holding (64.20Z, 64.30Z, 66.30Z, 70.10Z) → aucun secteur ; sinon
+exception de classe, puis exception de groupe, puis division.
+
+**Exceptions par classe (4 chiffres)**
+
+| Classe | Libellé INSEE (classe) | Secteur proposé |
+|---|---|---|
+| 26.60 | Fabrication d'équipements d'irradiation médicale, d'équipements électromédicaux et électrothérapeutiques | healthcare |
+| 32.50 | Fabrication d'instruments et de fournitures à usage médical et dentaire | healthcare |
+| 46.46 | Commerce de gros (commerce interentreprises) de produits pharmaceutiques | healthcare |
+| 47.73 | Commerce de détail de produits pharmaceutiques en magasin spécialisé | healthcare |
+| 47.74 | Commerce de détail d'articles médicaux et orthopédiques en magasin spécialisé | healthcare |
+| 58.21 | Édition de jeux électroniques | software_it |
+| 58.29 | Édition d'autres logiciels | software_it |
+
+**Exceptions par groupe (3 chiffres)** : la division 46 (commerce de gros) mélange tous les produits.
+
+| Groupe | Libellé INSEE (groupe) | Secteur proposé |
+|---|---|---|
+| 46.2 | Commerce de gros de produits agricoles bruts et d'animaux vivants | agriculture |
+| 46.3 | Commerce de gros de produits alimentaires, de boissons et de tabac | food_beverage |
+
+Exemple : Fabulous French Brasseurs (46.34Z, gros de boissons) était proposé en business_services
+(division 46) ; il est maintenant proposé en food_beverage.
+
+**Divisions (88, toutes celles de l'INSEE)** ; « — » = aucun secteur proposé.
+
+| Division | Section | Libellé INSEE | Secteur proposé |
+|---|---|---|---|
+| 01 | A | Culture et production animale, chasse et services annexes | agriculture |
+| 02 | A | Sylviculture et exploitation forestière | agriculture |
+| 03 | A | Pêche et aquaculture | agriculture |
+| 05 | B | Extraction de houille et de lignite | energy_environment |
+| 06 | B | Extraction d'hydrocarbures | energy_environment |
+| 07 | B | Extraction de minerais métalliques | industrials |
+| 08 | B | Autres industries extractives | industrials |
+| 09 | B | Services de soutien aux industries extractives | energy_environment |
+| 10 | C | Industries alimentaires | food_beverage |
+| 11 | C | Fabrication de boissons | food_beverage |
+| 12 | C | Fabrication de produits à base de tabac | food_beverage |
+| 13 | C | Fabrication de textiles | industrials |
+| 14 | C | Industrie de l'habillement | consumer_retail |
+| 15 | C | Industrie du cuir et de la chaussure | consumer_retail |
+| 16 | C | Travail du bois et fabrication d'articles en bois et en liège, à l'exception des meubles ; fabrication d'articles en vannerie et sparterie | industrials |
+| 17 | C | Industrie du papier et du carton | industrials |
+| 18 | C | Imprimerie et reproduction d'enregistrements | industrials |
+| 19 | C | Cokéfaction et raffinage | energy_environment |
+| 20 | C | Industrie chimique | industrials |
+| 21 | C | Industrie pharmaceutique | healthcare |
+| 22 | C | Fabrication de produits en caoutchouc et en plastique | industrials |
+| 23 | C | Fabrication d'autres produits minéraux non métalliques | industrials |
+| 24 | C | Métallurgie | industrials |
+| 25 | C | Fabrication de produits métalliques, à l'exception des machines et des équipements | industrials |
+| 26 | C | Fabrication de produits informatiques, électroniques et optiques | industrials |
+| 27 | C | Fabrication d'équipements électriques | industrials |
+| 28 | C | Fabrication de machines et équipements n.c.a. | industrials |
+| 29 | C | Industrie automobile | industrials |
+| 30 | C | Fabrication d'autres matériels de transport | industrials |
+| 31 | C | Fabrication de meubles | consumer_retail |
+| 32 | C | Autres industries manufacturières | consumer_retail |
+| 33 | C | Réparation et installation de machines et d'équipements | industrials |
+| 35 | D | Production et distribution d'électricité, de gaz, de vapeur et d'air conditionné | energy_environment |
+| 36 | E | Captage, traitement et distribution d'eau | energy_environment |
+| 37 | E | Collecte et traitement des eaux usées | energy_environment |
+| 38 | E | Collecte, traitement et élimination des déchets ; récupération | energy_environment |
+| 39 | E | Dépollution et autres services de gestion des déchets | energy_environment |
+| 41 | F | Construction de bâtiments | construction_real_estate |
+| 42 | F | Génie civil | construction_real_estate |
+| 43 | F | Travaux de construction spécialisés | construction_real_estate |
+| 45 | G | Commerce et réparation d'automobiles et de motocycles | consumer_retail |
+| 46 | G | Commerce de gros, à l'exception des automobiles et des motocycles | business_services |
+| 47 | G | Commerce de détail, à l'exception des automobiles et des motocycles | consumer_retail |
+| 49 | H | Transports terrestres et transport par conduites | transport_logistics |
+| 50 | H | Transports par eau | transport_logistics |
+| 51 | H | Transports aériens | transport_logistics |
+| 52 | H | Entreposage et services auxiliaires des transports | transport_logistics |
+| 53 | H | Activités de poste et de courrier | transport_logistics |
+| 55 | I | Hébergement | consumer_retail |
+| 56 | I | Restauration | consumer_retail |
+| 58 | J | Édition | media_telecom |
+| 59 | J | Production de films cinématographiques, de vidéo et de programmes de télévision ; enregistrement sonore et édition musicale | media_telecom |
+| 60 | J | Programmation et diffusion | media_telecom |
+| 61 | J | Télécommunications | media_telecom |
+| 62 | J | Programmation, conseil et autres activités informatiques | software_it |
+| 63 | J | Services d'information | software_it |
+| 64 | K | Activités des services financiers, hors assurance et caisses de retraite | financial_services |
+| 65 | K | Assurance | financial_services |
+| 66 | K | Activités auxiliaires de services financiers et d'assurance | financial_services |
+| 68 | L | Activités immobilières | construction_real_estate |
+| 69 | M | Activités juridiques et comptables | business_services |
+| 70 | M | Activités des sièges sociaux ; conseil de gestion | business_services |
+| 71 | M | Activités d'architecture et d'ingénierie ; activités de contrôle et analyses techniques | business_services |
+| 72 | M | Recherche-développement scientifique | business_services |
+| 73 | M | Publicité et études de marché | business_services |
+| 74 | M | Autres activités spécialisées, scientifiques et techniques | business_services |
+| 75 | M | Activités vétérinaires | healthcare |
+| 77 | N | Activités de location et location-bail | business_services |
+| 78 | N | Activités liées à l'emploi | business_services |
+| 79 | N | Activités des agences de voyage, voyagistes, services de réservation et activités connexes | consumer_retail |
+| 80 | N | Enquêtes et sécurité | business_services |
+| 81 | N | Services relatifs aux bâtiments et aménagement paysager | business_services |
+| 82 | N | Activités administratives et autres activités de soutien aux entreprises | business_services |
+| 84 | O | Administration publique et défense ; sécurité sociale obligatoire | — |
+| 85 | P | Enseignement | education |
+| 86 | Q | Activités pour la santé humaine | healthcare |
+| 87 | Q | Hébergement médico-social et social | healthcare |
+| 88 | Q | Action sociale sans hébergement | healthcare |
+| 90 | R | Activités créatives, artistiques et de spectacle | media_telecom |
+| 91 | R | Bibliothèques, archives, musées et autres activités culturelles | media_telecom |
+| 92 | R | Organisation de jeux de hasard et d'argent | consumer_retail |
+| 93 | R | Activités sportives, récréatives et de loisirs | consumer_retail |
+| 94 | S | Activités des organisations associatives | — |
+| 95 | S | Réparation d'ordinateurs et de biens personnels et domestiques | business_services |
+| 96 | S | Autres services personnels | consumer_retail |
+| 97 | T | Activités des ménages en tant qu'employeurs de personnel domestique | — |
+| 98 | T | Activités indifférenciées des ménages en tant que producteurs de biens et services pour usage propre | — |
+| 99 | U | Activités des organisations et organismes extraterritoriaux | — |
+
+Limite connue : G9 compare des codes NAF, pas des secteurs. Un grossiste en boissons (46.34Z) n'est
+donc pas « comparable » à une brasserie (11.05Z) pour G9, même s'ils ont le même secteur proposé.
+
 ### Essai sur la vraie base (2026-11-30, données de test non enregistrées)
 
 Échantillon : `naf_batch.py --part 1/4`, 261 sites → 164 NAF lus, **99 utilisables** (nom vérifié,

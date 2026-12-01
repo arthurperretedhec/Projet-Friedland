@@ -124,6 +124,12 @@ def test_legal_links_stay_on_the_same_site():
         ("70.10Z", None),  # holding : ne dit pas le métier
         ("64.20Z", None),
         ("70.22Z", "business_services"),  # conseil, pas holding
+        # Commerce de gros : le produit se lit au groupe (3 chiffres), pas à la division 46.
+        ("46.34Z", "food_beverage"),  # gros de boissons (ex. Fabulous French Brasseurs)
+        ("46.31Z", "food_beverage"),  # gros de fruits et légumes
+        ("46.21Z", "agriculture"),  # gros de céréales et aliments pour le bétail
+        ("46.46Z", "healthcare"),  # exception de classe gardée : produits pharmaceutiques
+        ("46.69B", "business_services"),  # autres équipements : reste à la division
         ("84.11Z", None),
         ("bad", None),
         (None, None),

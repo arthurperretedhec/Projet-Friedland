@@ -12,6 +12,7 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
+from app.api import logos
 from app.main import app
 
 REMOTE = "https://example.org/logo.png"
@@ -76,3 +77,21 @@ def test_oversized_logo_is_refused(client):
     big = b"0" * (2 * 1024 * 1024 + 1)
     respx.get(REMOTE).mock(return_value=httpx.Response(200, content=big, headers=IMAGE))
     assert client.get("/api/logo/fund-remote").status_code == 502
+
+
+@respx.mock
+def test_oversized_logo_stops_download_at_limit(client, monkeypatch):
+    monkeypatch.setattr(logos, "MAX_BYTES", 8)
+
+    class TrackedStream(httpx.AsyncByteStream):
+        chunks_read = 0
+
+        async def __aiter__(self):
+            for chunk in (b"12345", b"6789", b"must not be read"):
+                self.chunks_read += 1
+                yield chunk
+
+    stream = TrackedStream()
+    respx.get(REMOTE).mock(return_value=httpx.Response(200, stream=stream, headers=IMAGE))
+    assert client.get("/api/logo/fund-remote").status_code == 502
+    assert stream.chunks_read == 2

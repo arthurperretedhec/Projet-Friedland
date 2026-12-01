@@ -31,16 +31,23 @@ async def logo(fund_id: str, request: Request) -> Response:
         return _error(404, "logo_not_found", f"No remote logo for {fund_id}")
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT_S, follow_redirects=True) as client:
-            remote = await client.get(entry[0], headers={"User-Agent": "logo-relay"})
+            async with client.stream(
+                "GET", entry[0], headers={"User-Agent": "logo-relay"}
+            ) as remote:
+                content_type = remote.headers.get("content-type", "").split(";")[0].strip()
+                if remote.status_code != 200 or not content_type.startswith("image/"):
+                    return _error(
+                        502, "logo_unavailable", "The logo address did not return an image"
+                    )
+                content = bytearray()
+                async for chunk in remote.aiter_bytes():
+                    if len(content) + len(chunk) > MAX_BYTES:
+                        return _error(502, "logo_unavailable", "The logo is too large")
+                    content.extend(chunk)
     except httpx.HTTPError:
         return _error(502, "logo_unavailable", "The logo could not be downloaded")
-    content_type = remote.headers.get("content-type", "").split(";")[0].strip()
-    if remote.status_code != 200 or not content_type.startswith("image/"):
-        return _error(502, "logo_unavailable", "The logo address did not return an image")
-    if len(remote.content) > MAX_BYTES:
-        return _error(502, "logo_unavailable", "The logo is too large")
     return Response(
-        content=remote.content,
+        content=bytes(content),
         media_type=content_type,
         headers={"Cache-Control": "public, max-age=86400"},
     )

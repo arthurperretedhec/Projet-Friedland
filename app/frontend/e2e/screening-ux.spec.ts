@@ -104,5 +104,18 @@ for (const size of sizes) {
       await expect(page.getByTestId("results")).toHaveCount(0);
       await expect(page.locator("#company-name-error")).toHaveCount(0);
     });
+
+    test("4 · an amount error from submit disappears once the other amount fixes it", async ({ page }) => {
+      // Ticket > VE refusé à l'envoi, puis corrigé en relevant la VE (pas le ticket) : plus d'erreur périmée.
+      await page.getByLabel("Enterprise value (€m)").fill("10");
+      await page.getByLabel("Equity ticket sought (€m)").fill("15");
+      await page.getByRole("button", { name: "Find buyers" }).click();
+      await expect(page.locator("#ticket-error")).toHaveText("The equity ticket cannot exceed the EV");
+      await page.getByLabel("Enterprise value (€m)").fill("40");
+      await expect(page.locator("#ticket-error")).toHaveCount(0);
+      await expect(page.getByText("i.e. 38% of EV")).toBeVisible();
+      // Les autres erreurs de l'envoi restent jusqu'à ce que leur champ soit corrigé.
+      await expect(page.locator("#company-name-error")).toHaveText("Required");
+    });
   });
 }

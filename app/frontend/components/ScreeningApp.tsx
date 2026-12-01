@@ -61,6 +61,9 @@ export function ScreeningApp() {
   // Une erreur disparaît dès que l'utilisateur modifie le champ concerné.
   const change = (next: FormValues) => {
     const changed = (Object.keys(next) as (keyof FormValues)[]).filter((k) => next[k] !== values[k]);
+    // EV et ticket se jugent ensemble (ticket ≤ VE) : modifier l'un efface l'erreur des deux ; la
+    // vérification en direct (liveAmountErrors) réaffiche ce qui reste faux.
+    if (changed.includes("enterpriseValue") || changed.includes("equityTicket")) changed.push("enterpriseValue", "equityTicket");
     if (changed.some((k) => errors[k])) {
       const rest = { ...errors };
       for (const k of changed) delete rest[k];

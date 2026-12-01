@@ -67,10 +67,12 @@ la société n'a de tickets que pour d'autres stratégies (dont Sodero Transmiss
 Equity) et 23 dont la société n'a aucun ticket.
 
 **Effet sur le cas test commun** (LBO primaire, agroalimentaire, majoritaire) : Tier 1 (≥ 80) à
-VE 60 / ticket 25 : 9 sociétés ; à VE 200 / ticket 80 : 4 (identique à l'écran et sur la base
+VE 60 / ticket 25 : 8 sociétés ; à VE 200 / ticket 80 : 3 (identique à l'écran et sur la base
 complète : aucune des sociétés concernées n'est dans `screening_exclusions.csv`). ARLANE (max 20), I&F PME (20), MBO+
 Buyout (45) et Pleiade (25) sortent à 80 M€ (1,25 × max < 80), ainsi que DEMEA Agro depuis que
 son ticket (10–25 M€) a été ajouté le 2026-11-30 (#49) ; avant, elle était 5e à 80 M€.
+Le 2026-12-01, Capelia reçoit son ticket publié (3–12 M€ par projet, page d'accueil de
+capelia.net) : 1,25 × 12 = 15 < 25, elle sort aux deux montants (9 → 8 et 4 → 3).
 
 `score_operation_on_base(operation, data, config, tickets)` suit le même chemin que la route
 **pour les tickets** (tolérance, puis explications annotées) ; sans `tickets`, seule la base sert
@@ -238,6 +240,25 @@ ajoute jusqu'à 15 points, score plafonné à 100. On peut revenir en arrière �
   Après #55 : 508 sites avec un NAF utilisable, dont 459 vérifiés. Effet mesuré (LBO primaire
   majoritaire, VE 60, ticket 25) : cible logiciel NAF 62.01Z, 12 fonds avec un bonus G9 et 20 en
   Tier 1 ; cible chocolaterie 10.82Z, inchangé (10 en Tier 1).
+- **Sites retrouvés et deuxième lecture des mentions légales (2026-12-01)** : 1 158 participations
+  actuelles en equity (France ou pays vide) n'avaient pas de site. Six agents de recherche ont
+  cherché chacune avec le nom de la société et celui du fonds (page portefeuille du fonds,
+  communiqué, registre), puis un agent de deuxième passe a repris les 67 non trouvées par d'autres
+  moyens (registre public, communiqué de l'opération, site du repreneur). Seuls les sites de
+  confiance haute ou moyenne sont gardés : **1 102 sociétés**, ajoutés à `company_website` dans
+  `portfolio_extended.csv` (cases vides seulement), la preuve de chacun dans
+  `data/naf_lookup/websites-found.csv` (page source, confiance, méthode, note). Les sociétés de
+  projet des partenariats public-privé (prisons, INSEP…) sont laissées sans site.
+  `naf_batch.py` a ensuite lu les mentions légales de ces 1 049 nouveaux sites (même règle :
+  vérifié si le nom au registre correspond, codes de holding écartés) : 654 codes trouvés.
+  Les lignes `to_check` dont le nom au registre est le même à la mise en forme près
+  (« HOME EXCHANGE SAS » pour HomeExchange) ou en est le sigle (« M.C.C. » pour Méhari Club Cassis)
+  sont passées à `ok` (13 anciennes, 20 nouvelles) ; les autres restent à relire.
+  Résultat : **999 sites avec un NAF utilisable, dont 950 vérifiés** (508 / 459 avant) ;
+  **1 035 participations en equity avec un NAF (984 vérifiés), dans 89 sociétés de gestion**.
+  Effet mesuré (LBO primaire majoritaire, VE 60, ticket 25 ; Tier 1 sans NAF → avec NAF, fonds
+  avec un bonus G9) : chocolaterie 10.82Z 8 → 10, 8 fonds ; brasserie 11.05Z 8 → 8, 2 ; logiciel
+  62.01Z 13 → 20, 24 ; mécanique 25.62B 21 → 23, 11 ; conseil 70.22Z 24 → 27, 22.
 - Participations **actuelles** seulement (le chargeur de portfolio_extended.csv ne garde que
   `held…`) et en **equity** : les sorties ne comptent pas encore, contrairement à la règle ci-dessous.
 - Retour en arrière : ne plus envoyer `naf_code` (ScreeningForm.tsx), ou supprimer
@@ -315,7 +336,10 @@ A, B et C sont à égalité à 100, sans donnée manquante : les points de G9 le
 
 ### Couverture des données (honnête)
 
-- `company_naf_code` existe dans `portfolio_extended.csv` mais est **vide** aujourd'hui.
+- Mise à jour du 2026-12-01 : 1 035 participations en equity ont un NAF (984 vérifiés), voir
+  « Sites retrouvés » ci-dessus. Les paragraphes suivants décrivent l'état du pilote.
+- `company_naf_code` existe dans `portfolio_extended.csv` mais est **vide** (les codes sont dans
+  `data/naf_lookup`, reliés par le site).
 - 609 participations françaises sur 2 281 ont un site web ; le pilote trouve le bon NAF par le SIREN
   dans environ la moitié des cas (24 / 50). On peut donc espérer **environ 300 NAF vérifiés** au premier
   passage : G9 distinguera d'abord les fonds les mieux documentés. Les participations étrangères
@@ -492,8 +516,8 @@ number » ; `15` et `15.5` restent acceptés. Une valeur refusée recopiée dans
 (type d'opération, secteur, position) est **raccourcie à 40 caractères** suivis de « … ». Avant la correction (observé le 2026-11-30 sur `main` `c01a2e6`,
 via la route), un ticket infini était accepté (200, 23 sociétés classées pour un LBO industrie,
 VE 40) et `NaN` était refusé avec le message trompeur « must be strictly greater than 0 ».
-Aucun classement ne change pour des montants finis : le Tier 1 du cas test commun (9 sociétés à
-25 M€, 4 à 80 M€ depuis #49) reste vérifié par `test_tier1_differs_between_a_25m_and_an_80m_ticket`
+Aucun classement ne change pour des montants finis : le Tier 1 du cas test commun (8 sociétés à
+25 M€, 3 à 80 M€ depuis le ticket de Capelia du 2026-12-01) reste vérifié par `test_tier1_differs_between_a_25m_and_an_80m_ticket`
 (SC9). Avant le plafond, un ticket fini mais absurde (`1e308`) était accepté de la même façon ;
 avant le mode strict, `true` valait un ticket de 1 M€ et `"15"` était lu comme 15.
 

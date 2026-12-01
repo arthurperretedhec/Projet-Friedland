@@ -21,7 +21,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.data.fund_tickets import FundTicket, load_fund_tickets
-from app.data.fund_vehicles import FundVehicle, load_fund_vehicles
+from app.data.fund_vehicles import FundVehicle, load_fund_vehicles, load_strategy_vehicles
 from app.data.investors import DATA_DIR, InvestorData
 from app.data.naf_codes import holding_nafs_by_fund, load_site_nafs
 from app.data.portfolio_extended import (
@@ -66,6 +66,10 @@ class ScoringBase:
     )
     # Dernier fonds levé par société de gestion (data/fund_vehicles.csv) : affichage seul.
     vehicles: Mapping[str, FundVehicle] = field(default_factory=lambda: MappingProxyType({}))
+    # Dernier fonds par stratégie (data/strategy_vehicles.csv) : prioritaire sur `vehicles`.
+    strategy_vehicles: Mapping[str, FundVehicle] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
 
 
 def build_scoring_base(
@@ -90,6 +94,7 @@ def build_scoring_base(
         logos=load_logos(),
         tickets=tickets,
         vehicles=load_fund_vehicles(),
+        strategy_vehicles=load_strategy_vehicles(),
     )
 
 
@@ -311,9 +316,15 @@ def fund_profile(
     logos: Mapping[str, tuple[str, bool, str]] | None = None,
     tickets: Mapping[str, tuple[FundTicket, ...]] | None = None,
     vehicles: Mapping[str, FundVehicle] | None = None,
+    strategy_vehicles: Mapping[str, FundVehicle] | None = None,
 ) -> FundProfile:
     row = data.strategies[strategy_id]
-    vehicle = (vehicles or {}).get(str(row["fund_id"]))
+    # La ligne de la stratégie gagne, même vide : le dernier fonds de la société peut servir une
+    # autre stratégie (ex. un fonds santé pour une stratégie industrie). Sinon, celui de la société.
+    if strategy_id in (strategy_vehicles or {}):
+        vehicle = (strategy_vehicles or {})[strategy_id]
+    else:
+        vehicle = (vehicles or {}).get(str(row["fund_id"]))
     if vehicle is not None and vehicle.size_eur_m is None and vehicle.year is None:
         vehicle = None  # ligne vide (rien de public) : le bandeau garde le nom de la base
     ticket = ticket_for_strategy(data, strategy_id, tickets or {})
@@ -439,6 +450,7 @@ def score(payload: ScoreRequest, request: Request) -> ScoreResponse:
                     base.logos,
                     base.tickets,
                     base.vehicles,
+                    base.strategy_vehicles,
                 ),
             )
             for company in companies
@@ -474,6 +486,7 @@ def _excluded_companies(
                 base.logos,
                 base.tickets,
                 base.vehicles,
+                base.strategy_vehicles,
             ),
         )
         for fund_id, strategies in grouped.items()

@@ -23,6 +23,7 @@ from types import MappingProxyType
 from app.data.investors import DATA_DIR
 
 FILE_NAME = "fund_vehicles.csv"
+STRATEGY_FILE_NAME = "strategy_vehicles.csv"
 SIZE_TYPES = ("final_close", "first_close", "target", "aum_only")
 YEAR_MIN, YEAR_MAX = 1950, 2030
 
@@ -54,43 +55,60 @@ def _year(value: str, where: str) -> int | None:
     return int(value)
 
 
-def load_fund_vehicles(directory: Path = DATA_DIR) -> Mapping[str, FundVehicle]:
-    """Dernier véhicule par fund_id. Fichier absent = aucun véhicule."""
-    path = directory / FILE_NAME
+def _vehicle(row: Mapping[str, str], where: str) -> FundVehicle:
+    """Une ligne de fund_vehicles.csv ou strategy_vehicles.csv, vérifiée (mêmes règles)."""
+    size = _amount(row["last_vehicle_size_eur_m"])
+    year = _year(row["last_vehicle_year"], where)
+    size_type = row["size_type"].strip()
+    source_url = row["source_url"].strip()
+    if size_type and size_type not in SIZE_TYPES:
+        raise ValueError(f"{where}: unknown size_type {size_type!r}")
+    if size_type == "aum_only" and size is not None:
+        raise ValueError(f"{where}: aum_only is not a fund size; leave the size empty")
+    if size is not None and not size_type:
+        raise ValueError(f"{where}: a size needs a size_type")
+    if size is not None and size <= 0:
+        raise ValueError(f"{where}: size must be positive")
+    if (size is not None or year is not None or size_type) and not source_url:
+        raise ValueError(f"{where}: a figure needs a source_url")
+    if row["to_confirm"] not in ("yes", "no"):
+        raise ValueError(f"{where}: to_confirm must be yes or no")
+    return FundVehicle(
+        management_company=row["management_company"].strip(),
+        name=row["last_vehicle_name"].strip(),
+        size_eur_m=size,
+        year=year,
+        size_type=size_type,
+        source_url=source_url,
+        source_paraphrase=row["source_paraphrase"].strip(),
+        collected_on=row["collected_on"].strip(),
+        to_confirm=row["to_confirm"] == "yes",
+    )
+
+
+def _load(directory: Path, file_name: str, key: str) -> Mapping[str, FundVehicle]:
+    path = directory / file_name
     if not path.exists():
         return MappingProxyType({})
-    by_fund: dict[str, FundVehicle] = {}
+    found: dict[str, FundVehicle] = {}
     with path.open(encoding="utf-8-sig", newline="") as f:
         for line, row in enumerate(csv.DictReader(f), start=2):
-            where = f"{FILE_NAME}, line {line}"
-            fund_id = row["fund_id"].strip()
-            if fund_id in by_fund:
-                raise ValueError(f"{where}: duplicate fund_id {fund_id}")
-            size = _amount(row["last_vehicle_size_eur_m"])
-            year = _year(row["last_vehicle_year"], where)
-            size_type = row["size_type"].strip()
-            source_url = row["source_url"].strip()
-            if size_type and size_type not in SIZE_TYPES:
-                raise ValueError(f"{where}: unknown size_type {size_type!r}")
-            if size_type == "aum_only" and size is not None:
-                raise ValueError(f"{where}: aum_only is not a fund size; leave the size empty")
-            if size is not None and not size_type:
-                raise ValueError(f"{where}: a size needs a size_type")
-            if size is not None and size <= 0:
-                raise ValueError(f"{where}: size must be positive")
-            if (size is not None or year is not None or size_type) and not source_url:
-                raise ValueError(f"{where}: a figure needs a source_url")
-            if row["to_confirm"] not in ("yes", "no"):
-                raise ValueError(f"{where}: to_confirm must be yes or no")
-            by_fund[fund_id] = FundVehicle(
-                management_company=row["management_company"].strip(),
-                name=row["last_vehicle_name"].strip(),
-                size_eur_m=size,
-                year=year,
-                size_type=size_type,
-                source_url=source_url,
-                source_paraphrase=row["source_paraphrase"].strip(),
-                collected_on=row["collected_on"].strip(),
-                to_confirm=row["to_confirm"] == "yes",
-            )
-    return MappingProxyType(by_fund)
+            where = f"{file_name}, line {line}"
+            value = row[key].strip()
+            if value in found:
+                raise ValueError(f"{where}: duplicate {key} {value}")
+            found[value] = _vehicle(row, where)
+    return MappingProxyType(found)
+
+
+def load_fund_vehicles(directory: Path = DATA_DIR) -> Mapping[str, FundVehicle]:
+    """Dernier véhicule par fund_id. Fichier absent = aucun véhicule."""
+    return _load(directory, FILE_NAME, "fund_id")
+
+
+def load_strategy_vehicles(directory: Path = DATA_DIR) -> Mapping[str, FundVehicle]:
+    """Dernier véhicule qui sert chaque stratégie, par strategy_id (data/strategy_vehicles.csv,
+    collecte du 2026-12-01). Une société avec une stratégie buyout et une stratégie growth a deux
+    derniers fonds différents. Une ligne vide est voulue : le fonds de la société servait une
+    autre stratégie, ou la stratégie investit sur le bilan (holding familiale, evergreen)."""
+    return _load(directory, STRATEGY_FILE_NAME, "strategy_id")

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BannerPreview } from "@/components/BannerPreview";
 import { ScoreBreakdown } from "@/components/ScoreBreakdown";
 import { type ExcludedCompany, formatRange, humanize, type RankedCompany } from "@/lib/score";
-import { type BannerRow, type FundChoice, fundTicket, ticketSourceLabel } from "@/lib/selection";
+import { type BannerRow, type FundChoice, fundAmount, fundTicket, ticketSourceLabel } from "@/lib/selection";
 
 type Props = {
   row: BannerRow;
@@ -195,7 +195,7 @@ export function FundDrawer({ row, sector, company, excluded, choice, onToggle, o
                 <dt className="text-[var(--muted)]">Target EV</dt>
                 <dd className="tabular-nums">{formatRange(p.target_ev_min_eur_m, p.target_ev_max_eur_m)}</dd>
                 <dt className="text-[var(--muted)]">Last fund</dt>
-                <dd>{p.last_fund_name ?? "not published"}</dd>
+                <dd>{fundAmount(p).name ?? "not published"}</dd>
               </dl>
               {p.ticket && (
                 <p className="mt-2 text-xs text-[var(--muted)]">

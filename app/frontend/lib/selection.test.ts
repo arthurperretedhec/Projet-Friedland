@@ -171,6 +171,18 @@ describe("selectionCsv", () => {
     expect(selectionCsv([row])).toContain(";€[0.15-50]m;Internal intelligence;");
   });
 
+  it("exports the same latest fund as the PowerPoint banner", () => {
+    const row = { ...selectedRows(data, initialSelection(data))[0] };
+    row.profile = profile({
+      last_fund_name: "Old vehicle",
+      last_vehicle: {
+        name: "Latest vehicle", size_eur_m: 150, year: 2025,
+        size_type: "final_close", source_url: null, to_confirm: false,
+      },
+    });
+    expect(selectionCsv([row])).toContain(";High;Latest vehicle;");
+  });
+
   it.each([
     ["=1+1", "'=1+1;"],
     ["+1+1", "'+1+1;"],

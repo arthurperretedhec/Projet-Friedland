@@ -209,7 +209,7 @@ export function selectionCsv(rows: BannerRow[]): string {
     r.rank,
     r.score,
     r.confidence,
-    r.profile.last_fund_name,
+    fundAmount(r.profile).name,
     fundTicket(r.profile),
     r.profile.ticket
       ? ticketSourceLabel(r.profile.ticket) + (r.profile.ticket.to_confirm ? " (third-party source, to confirm)" : "")
